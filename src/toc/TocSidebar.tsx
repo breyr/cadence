@@ -20,7 +20,6 @@ export interface TocSidebarProps {
 }
 
 const UNTITLED_HEADING_LABEL = 'Untitled heading';
-const EMPTY_STATE_LABEL = 'No headings yet';
 
 interface TocSidebarContentProps {
   headings: readonly HeadingItem[];
@@ -49,9 +48,7 @@ function TocSidebarContent({
       onMouseLeave={() => setIsHovered(false)}
     >
       <nav aria-label="Document outline" className="cadence-toc-nav">
-        {headings.length === 0 ? (
-          <p className="cadence-toc-empty">{EMPTY_STATE_LABEL}</p>
-        ) : (
+        {headings.length > 0 && (
           <ul className="cadence-toc-list">
             {headings.map((heading) => {
               const trimmedText = heading.text.trim();

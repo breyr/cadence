@@ -1,6 +1,70 @@
-import { AlignLeft, Folder, Save } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { formatWordCount } from './wordCount';
+
+function TocLinesIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M2 4H14M2 8H11M2 12H8"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="square"
+      />
+    </svg>
+  );
+}
+
+function SaveIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M2.5 2.5H11.5L13.5 4.5V13.5H2.5V2.5Z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="miter"
+      />
+      <path
+        d="M5 2.5V6H10.5V2.5"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="miter"
+      />
+      <path
+        d="M4.5 13.5V9.5H11.5V13.5"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="miter"
+      />
+    </svg>
+  );
+}
+
+function FolderIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M2 3.5H6.5L8 5.2H14V13H2V3.5Z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="miter"
+      />
+    </svg>
+  );
+}
+
+function LetterAIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M3.5 13.5L8 2.5L12.5 13.5M5.1 9.8H10.9"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="square"
+        strokeLinejoin="miter"
+      />
+    </svg>
+  );
+}
 
 /** Block style selectable from the footer text style chooser. */
 export type FooterBlockStyle = 'paragraph' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
@@ -131,7 +195,7 @@ export function Footer({
             onMouseDown={(event) => event.preventDefault()}
             onClick={onToggleToc}
           >
-            <AlignLeft size={17} strokeWidth={1.5} aria-hidden="true" />
+            <TocLinesIcon />
           </button>
 
           <button
@@ -141,7 +205,7 @@ export function Footer({
             onMouseDown={(event) => event.preventDefault()}
             onClick={onSaveFile}
           >
-            <Save size={17} strokeWidth={1.5} aria-hidden="true" />
+            <SaveIcon />
           </button>
 
           <button
@@ -151,7 +215,7 @@ export function Footer({
             onMouseDown={(event) => event.preventDefault()}
             onClick={onOpenFile}
           >
-            <Folder size={17} strokeWidth={1.5} aria-hidden="true" />
+            <FolderIcon />
           </button>
 
           <div className="cadence-footer-style-picker" ref={pickerRef}>
@@ -165,7 +229,7 @@ export function Footer({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => setMenuOpen((open) => !open)}
             >
-              <span className="cadence-footer-style-glyph" aria-hidden="true">A</span>
+              <LetterAIcon />
               <span className="cadence-footer-style-label">{SHORT_LABELS[activeStyle]}</span>
             </button>
 

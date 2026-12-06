@@ -80,7 +80,7 @@ describe('TocSidebar', () => {
     expect(screen.getByRole('button', { name: 'Untitled heading' })).toBeInTheDocument();
   });
 
-  it('renders a subtle empty state when there are no headings', () => {
+  it('renders an empty outline with no placeholder text when there are no headings', () => {
     render(
       <TocSidebar
         isOpen={true}
@@ -90,7 +90,8 @@ describe('TocSidebar', () => {
       />,
     );
 
-    expect(screen.getByText('No headings yet')).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Table of Contents' })).toBeInTheDocument();
+    expect(screen.queryByText(/no headings/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
