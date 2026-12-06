@@ -1,7 +1,232 @@
-export function App() {
+import type { Editor } from '@tiptap/react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  findMatchingAction,
+  formatShortcutForDisplay,
+  type KeybindingsMap,
+} from './config/keybindings';
+import { useLiveConfig } from './config/useLiveConfig';
+import { CadenceEditor } from './editor/CadenceEditor';
+import {
+  applyBlockStyle,
+  createHeadingFlowExtension,
+  getActiveBlockStyle,
+  type BlockStyle,
+} from './editor/headingFlow';
+import { tauriBridge, type CadenceBridge } from './files/ipcBridge';
+import { QuickOpenModal } from './files/QuickOpenModal';
+import { useDocumentLifecycle } from './files/useDocumentLifecycle';
+import { Footer, type StyleShortcutHints } from './footer/Footer';
+import { countWords } from './footer/wordCount';
+import {
+  extractHeadingsFromDoc,
+  findActiveHeadingId,
+  type HeadingItem,
+} from './toc/extractHeadings';
+import { TocSidebar } from './toc/TocSidebar';
+
+export interface AppProps {
+  bridge?: CadenceBridge;
+}
+
+export function App({ bridge = tauriBridge }: AppProps) {
+  const { config, statusMessage } = useLiveConfig(bridge);
+  const lifecycle = useDocumentLifecycle(bridge, config.editor);
+
+  const editorRef = useRef<Editor | null>(null);
+  const keybindingsRef = useRef<KeybindingsMap>(config.keybindings);
+  keybindingsRef.current = config.keybindings;
+
+  const [headings, setHeadings] = useState<HeadingItem[]>([]);
+  const [activeHeadingId, setActiveHeadingId] = useState<string | null>(null);
+  const [activeStyle, setActiveStyle] = useState<BlockStyle>('paragraph');
+  const [wordCount, setWordCount] = useState<number>(0);
+  const [isTyping, setIsTyping] = useState<boolean>(false);
+  const [quickOpenVisible, setQuickOpenVisible] = useState<boolean>(false);
+
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const headingFlowExtension = useMemo(
+    () => createHeadingFlowExtension(() => keybindingsRef.current),
+    [],
+  );
+
+  const syncFromEditor = useCallback((editor: Editor) => {
+    const extracted = extractHeadingsFromDoc(editor.state.doc);
+    setHeadings(extracted);
+    setActiveHeadingId(findActiveHeadingId(extracted, editor.state.selection.from));
+    setActiveStyle(getActiveBlockStyle(editor));
+    setWordCount(countWords(editor.getText()));
+  }, []);
+
+  const handleEditorReady = useCallback(
+    (editor: Editor) => {
+      editorRef.current = editor;
+      syncFromEditor(editor);
+    },
+    [syncFromEditor],
+  );
+
+  const handleSelectionChange = useCallback(
+    (editor: Editor) => {
+      setActiveStyle(getActiveBlockStyle(editor));
+      const extracted = extractHeadingsFromDoc(editor.state.doc);
+      setActiveHeadingId(findActiveHeadingId(extracted, editor.state.selection.from));
+    },
+    [],
+  );
+
+  const handleEditorChange = useCallback(
+    (nextMarkdown: string, editor: Editor) => {
+      lifecycle.handleEditorChange(nextMarkdown);
+      syncFromEditor(editor);
+
+      setIsTyping(true);
+      if (typingTimerRef.current) {
+        clearTimeout(typingTimerRef.current);
+      }
+      typingTimerRef.current = setTimeout(() => {
+        setIsTyping(false);
+      }, 900);
+    },
+    [lifecycle, syncFromEditor],
+  );
+
+  useEffect(() => {
+    if (editorRef.current) {
+      syncFromEditor(editorRef.current);
+    }
+  }, [lifecycle.documentKey, syncFromEditor]);
+
+  useEffect(() => {
+    return () => {
+      if (typingTimerRef.current) {
+        clearTimeout(typingTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      const action = findMatchingAction(event, keybindingsRef.current);
+      if (!action) return;
+
+      switch (action) {
+        case 'toggle_toc':
+          event.preventDefault();
+          lifecycle.toggleToc();
+          break;
+        case 'file_new':
+          event.preventDefault();
+          void lifecycle.newFile();
+          break;
+        case 'file_open':
+          event.preventDefault();
+          void lifecycle.openFile();
+          break;
+        case 'file_save':
+          event.preventDefault();
+          void lifecycle.saveFile();
+          break;
+        case 'file_save_as':
+          event.preventDefault();
+          void lifecycle.saveFileAs();
+          break;
+        case 'quick_open':
+          event.preventDefault();
+          setQuickOpenVisible(true);
+          break;
+        default:
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [lifecycle]);
+
+  const handleSelectHeading = useCallback((heading: HeadingItem) => {
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    editor.chain().focus().setTextSelection(heading.pos + 1).run();
+    setActiveHeadingId(heading.id);
+
+    const domAtPos = editor.view.nodeDOM(heading.pos);
+    if (domAtPos instanceof HTMLElement && typeof domAtPos.scrollIntoView === 'function') {
+      domAtPos.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, []);
+
+  const handleSelectStyle = useCallback((style: BlockStyle) => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    applyBlockStyle(editor, style);
+    setActiveStyle(getActiveBlockStyle(editor));
+    setHeadings(extractHeadingsFromDoc(editor.state.doc));
+  }, []);
+
+  const shortcutHints: StyleShortcutHints = useMemo(
+    () => ({
+      paragraph: formatShortcutForDisplay(config.keybindings.paragraph),
+      h1: formatShortcutForDisplay(config.keybindings.heading_1),
+      h2: formatShortcutForDisplay(config.keybindings.heading_2),
+      h3: formatShortcutForDisplay(config.keybindings.heading_3),
+      h4: formatShortcutForDisplay(config.keybindings.heading_4),
+      h5: formatShortcutForDisplay(config.keybindings.heading_5),
+      h6: formatShortcutForDisplay(config.keybindings.heading_6),
+    }),
+    [config.keybindings],
+  );
+
   return (
-    <main aria-label="Cadence editor">
-      <h1>Cadence</h1>
-    </main>
+    <div className="cadence-shell">
+      <div className="cadence-workspace">
+        <TocSidebar
+          isOpen={lifecycle.tocOpen}
+          headings={headings}
+          activeHeadingId={activeHeadingId}
+          dimWhileTyping={config.toc.dim_while_typing}
+          isTyping={isTyping}
+          onSelectHeading={handleSelectHeading}
+        />
+
+        <main aria-label="Cadence editor" className="cadence-canvas">
+          <CadenceEditor
+            markdown={lifecycle.markdown}
+            documentKey={lifecycle.documentKey}
+            onChange={handleEditorChange}
+            onEditorReady={handleEditorReady}
+            onSelectionChange={handleSelectionChange}
+            extraExtensions={[headingFlowExtension]}
+            spellCheck={config.editor.spellcheck}
+          />
+        </main>
+      </div>
+
+      <Footer
+        tocOpen={lifecycle.tocOpen}
+        onToggleToc={lifecycle.toggleToc}
+        onOpenFile={() => void lifecycle.openFile()}
+        onSaveFile={() => void lifecycle.saveFile()}
+        activeStyle={activeStyle}
+        onSelectStyle={handleSelectStyle}
+        shortcutHints={shortcutHints}
+        fileName={lifecycle.fileName}
+        isDirty={lifecycle.isDirty}
+        wordCount={wordCount}
+        statusMessage={statusMessage}
+      />
+
+      <QuickOpenModal
+        isOpen={quickOpenVisible}
+        recentFiles={lifecycle.recentFiles}
+        onSelect={(selectedPath) => {
+          setQuickOpenVisible(false);
+          void lifecycle.openFilePath(selectedPath);
+        }}
+        onClose={() => setQuickOpenVisible(false)}
+      />
+    </div>
   );
 }

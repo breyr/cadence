@@ -1,0 +1,54 @@
+:root,
+:root[data-theme='light'] {
+  --cadence-bg: #fafaf9;
+  --cadence-surface: #f4f4f2;
+  --cadence-fg: #1c1917;
+  --cadence-fg-muted: #78716c;
+  --cadence-border: #e7e5e4;
+  --cadence-accent: #2563eb;
+  --cadence-accent-soft: rgba(37, 99, 235, 0.1);
+  --cadence-code-bg: #f1f0ec;
+  --cadence-unsaved-bg: rgba(217, 119, 6, 0.14);
+  --cadence-unsaved-fg: #b45309;
+}
+
+:root[data-theme='dark'] {
+  --cadence-bg: #111214;
+  --cadence-surface: #17191c;
+  --cadence-fg: #e7e5e4;
+  --cadence-fg-muted: #8a8f98;
+  --cadence-border: #25282e;
+  --cadence-accent: #7aa2f7;
+  --cadence-accent-soft: rgba(122, 162, 247, 0.14);
+  --cadence-code-bg: #1b1e23;
+  --cadence-unsaved-bg: rgba(245, 158, 11, 0.16);
+  --cadence-unsaved-fg: #fbbf24;
+}
+
+:root[data-theme='sepia'] {
+  --cadence-bg: #f6f1e6;
+  --cadence-surface: #efe8d8;
+  --cadence-fg: #3b3226;
+  --cadence-fg-muted: #7f7260;
+  --cadence-border: #dfd5c0;
+  --cadence-accent: #9a5b25;
+  --cadence-accent-soft: rgba(154, 91, 37, 0.12);
+  --cadence-code-bg: #ebe3d0;
+  --cadence-unsaved-bg: rgba(180, 83, 9, 0.14);
+  --cadence-unsaved-fg: #9a3412;
+}
+
+:root {
+  --cadence-font: Inter, system-ui, sans-serif;
+  --cadence-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --cadence-font-size: 17px;
+  --cadence-line-height: 1.7;
+  --cadence-column-width: 720px;
+  --cadence-h1-scale: 2;
+  --cadence-h2-scale: 1.6;
+  --cadence-h3-scale: 1.35;
+  --cadence-h4-scale: 1.15;
+  --cadence-h5-scale: 1.05;
+  --cadence-h6-scale: 0.95;
+  --cadence-toc-width: 240px;
+}
