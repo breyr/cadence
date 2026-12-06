@@ -99,3 +99,7 @@ npm run tauri -- build --no-bundle
 ## Releases
 
 Pushing a `v*` tag (e.g., `v0.1.0`) triggers GitHub Actions ([release.yml](.github/workflows/release.yml)) to build and publish installers for macOS (Apple Silicon & Intel), Windows, and Linux.
+
+## Acknowledgments & License
+
+Inspired by [Omawrite](https://github.com/omacom/omawrite). Licensed under the [MIT License](LICENSE).
