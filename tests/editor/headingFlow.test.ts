@@ -52,6 +52,10 @@ describe('headingFlow', () => {
 
     expect(applyBlockStyle(editor, 'paragraph')).toBe(true);
     expect(getActiveBlockStyle(editor)).toBe('paragraph');
+
+    editor.commands.selectAll();
+    expect(pressKey(editor, { key: 'X', ctrlKey: true, shiftKey: true })).toBe(true);
+    expect(editor.isActive('strike')).toBe(true);
   });
 
   it('steps heading size up from Body through H6..H1 and clamps at H1', () => {

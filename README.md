@@ -24,6 +24,10 @@ All shortcuts use `Mod` (`Ctrl` on Linux/Windows, `Cmd` on macOS) and can be reb
 | Blockquote | `Mod+Shift+B` |
 | Larger heading | `Mod+]` |
 | Smaller heading | `Mod+[` |
+| Bold | `Mod+B` |
+| Italic | `Mod+I` |
+| Strikethrough | `Mod+Shift+X` |
+| Inline code | `Mod+E` |
 | Toggle Table of Contents | `Mod+\` |
 | Quick open recent files | `Mod+P` |
 | New file | `Mod+N` |

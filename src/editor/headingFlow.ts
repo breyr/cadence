@@ -2,6 +2,7 @@ import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import { Extension, type Editor } from '@tiptap/react';
 import {
   findMatchingAction,
+  matchesKeyEvent,
   type KeybindingAction,
   type KeybindingsMap,
 } from '../config/keybindings';
@@ -142,6 +143,12 @@ export function createHeadingFlowExtension(getKeybindings: () => KeybindingsMap)
                   stepHeadingSizeDown(editor);
                   return true;
                 }
+              }
+
+              if (matchesKeyEvent(event, 'Mod+Shift+X')) {
+                event.preventDefault();
+                editor.chain().focus().toggleStrike().run();
+                return true;
               }
 
               if (

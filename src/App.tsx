@@ -186,8 +186,8 @@ export function App({ bridge = tauriBridge }: AppProps) {
       }
     };
 
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+    window.addEventListener('keydown', handleGlobalKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown, { capture: true });
   }, [lifecycle, quickOpenVisible, runFileAction]);
 
   const handleSelectHeading = useCallback((heading: HeadingItem) => {
@@ -243,6 +243,10 @@ export function App({ bridge = tauriBridge }: AppProps) {
       { label: 'Heading 6', shortcut: formatShortcutForDisplay(config.keybindings.heading_6) },
       { label: 'Larger heading', shortcut: formatShortcutForDisplay(config.keybindings.heading_size_up) },
       { label: 'Smaller heading', shortcut: formatShortcutForDisplay(config.keybindings.heading_size_down) },
+      { label: 'Bold', shortcut: formatShortcutForDisplay('Mod+B') },
+      { label: 'Italic', shortcut: formatShortcutForDisplay('Mod+I') },
+      { label: 'Strikethrough', shortcut: formatShortcutForDisplay('Mod+Shift+X') },
+      { label: 'Inline code', shortcut: formatShortcutForDisplay('Mod+E') },
       { label: 'Toggle ToC', shortcut: formatShortcutForDisplay(config.keybindings.toggle_toc) },
       { label: 'Quick open', shortcut: formatShortcutForDisplay(config.keybindings.quick_open) },
       { label: 'New file', shortcut: formatShortcutForDisplay(config.keybindings.file_new) },
