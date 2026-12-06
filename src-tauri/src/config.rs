@@ -26,6 +26,8 @@ mono_font_family = "'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mo
 base_size_px = 17
 line_height = 1.85
 column_width_px = 640
+# 96px = 1 inch
+page_margin_px = 96
 
 [typography.heading_scales]
 h1 = 1.75
@@ -94,6 +96,7 @@ pub struct TypographyConfig {
     pub base_size_px: u32,
     pub line_height: f64,
     pub column_width_px: u32,
+    pub page_margin_px: u32,
     pub heading_scales: HeadingScalesConfig,
 }
 
@@ -105,6 +108,7 @@ impl Default for TypographyConfig {
             base_size_px: 17,
             line_height: 1.85,
             column_width_px: 640,
+            page_margin_px: 96,
             heading_scales: HeadingScalesConfig::default(),
         }
     }
@@ -442,6 +446,7 @@ mod tests {
         assert_eq!(defaults.typography.base_size_px, 17);
         assert_eq!(defaults.typography.line_height, 1.85);
         assert_eq!(defaults.typography.column_width_px, 640);
+        assert_eq!(defaults.typography.page_margin_px, 96);
         assert_eq!(defaults.typography.heading_scales.h1, 1.75);
         assert_eq!(defaults.typography.heading_scales.h2, 1.45);
         assert_eq!(defaults.typography.heading_scales.h3, 1.25);

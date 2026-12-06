@@ -34,6 +34,7 @@ export interface TypographyConfig {
   base_size_px: number;
   line_height: number;
   column_width_px: number;
+  page_margin_px: number;
   heading_scales: HeadingScalesConfig;
 }
 
@@ -71,6 +72,7 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
     base_size_px: 17,
     line_height: 1.85,
     column_width_px: 640,
+    page_margin_px: 96,
     heading_scales: {
       h1: 1.75,
       h2: 1.45,

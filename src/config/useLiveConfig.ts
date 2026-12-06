@@ -88,6 +88,7 @@ export function applyConfigToDocument(
   root.style.setProperty('--cadence-font-size', `${config.typography.base_size_px}px`);
   root.style.setProperty('--cadence-line-height', String(config.typography.line_height));
   root.style.setProperty('--cadence-column-width', `${config.typography.column_width_px}px`);
+  root.style.setProperty('--cadence-page-margin', `${config.typography.page_margin_px}px`);
   root.style.setProperty('--cadence-h1-scale', String(config.typography.heading_scales.h1));
   root.style.setProperty('--cadence-h2-scale', String(config.typography.heading_scales.h2));
   root.style.setProperty('--cadence-h3-scale', String(config.typography.heading_scales.h3));
