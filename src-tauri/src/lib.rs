@@ -1,6 +1,9 @@
+pub mod config;
 pub mod files;
 pub mod paths;
 pub mod recovery;
+
+use tauri::Manager;
 
 pub fn app_name() -> &'static str {
     "cadence"
@@ -10,10 +13,21 @@ pub fn app_name() -> &'static str {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .manage(config::ConfigState::new())
+        .setup(|app| {
+            let paths = paths::AppPaths::resolve().map_err(std::io::Error::other)?;
+            let last_valid = app.state::<config::ConfigState>().shared();
+            let watcher = config::start_config_watcher(app.handle().clone(), paths, last_valid)
+                .map_err(std::io::Error::other)?;
+            app.manage(watcher);
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             files::get_initial_file,
             files::read_file,
             files::write_file,
+            config::load_config,
+            config::load_user_css,
             recovery::save_recovery,
             recovery::load_recovery,
             recovery::clear_recovery,
