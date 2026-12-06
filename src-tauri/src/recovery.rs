@@ -18,9 +18,11 @@ pub struct RecoverySnapshot {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct UiState {
     pub toc_open: bool,
     pub recent_files: Vec<String>,
+    pub font_family: Option<String>,
 }
 
 pub fn save_recovery_to(
@@ -91,6 +93,7 @@ pub fn save_ui_state_to(paths: &AppPaths, state: &UiState) -> Result<(), String>
     let normalized = UiState {
         toc_open: state.toc_open,
         recent_files,
+        font_family: state.font_family.clone(),
     };
 
     let json = serde_json::to_string_pretty(&normalized)
@@ -212,6 +215,7 @@ mod tests {
             UiState {
                 toc_open: false,
                 recent_files: Vec::new(),
+                font_family: None,
             }
         );
     }
@@ -228,12 +232,14 @@ mod tests {
         let state = UiState {
             toc_open: true,
             recent_files: recent,
+            font_family: Some("Georgia, serif".to_string()),
         };
 
         save_ui_state_to(&paths, &state).expect("save ui state");
         let loaded = load_ui_state_from(&paths).expect("load ui state");
 
         assert!(loaded.toc_open);
+        assert_eq!(loaded.font_family.as_deref(), Some("Georgia, serif"));
         assert_eq!(loaded.recent_files.len(), MAX_RECENT_FILES);
         let expected: Vec<String> = (0..20).map(|i| format!("/docs/file-{i}.md")).collect();
         assert_eq!(loaded.recent_files, expected);

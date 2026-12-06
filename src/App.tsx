@@ -194,6 +194,12 @@ export function App({ bridge = tauriBridge }: AppProps) {
     setHeadings(extractHeadingsFromDoc(editor.state.doc));
   }, []);
 
+  const effectiveFont = lifecycle.fontFamily ?? config.typography.font_family;
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--cadence-font', effectiveFont);
+  }, [effectiveFont]);
+
   const shortcutHints: StyleShortcutHints = useMemo(
     () => ({
       paragraph: formatShortcutForDisplay(config.keybindings.paragraph),
@@ -248,6 +254,8 @@ export function App({ bridge = tauriBridge }: AppProps) {
         onSaveFile={() => runFileAction(lifecycle.saveFile, 'Save file')}
         activeStyle={activeStyle}
         onSelectStyle={handleSelectStyle}
+        activeFont={effectiveFont}
+        onSelectFont={lifecycle.setFontFamily}
         shortcutHints={shortcutHints}
         fileName={lifecycle.fileName}
         isDirty={lifecycle.isDirty}

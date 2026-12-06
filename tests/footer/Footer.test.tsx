@@ -182,4 +182,25 @@ describe('Footer', () => {
     rerender(<Footer {...props} statusMessage="Config reloaded" />);
     expect(screen.getByRole('status')).toHaveTextContent('Config reloaded');
   });
+
+  it('allows selecting a writing font from the Text style menu', async () => {
+    const user = userEvent.setup();
+    const onSelectFont = vi.fn();
+    renderFooter({
+      activeFont: "Inter, system-ui, sans-serif",
+      onSelectFont,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Text style' }));
+
+    const fontGroup = screen.getByRole('group', { name: /font/i });
+    const sansBtn = within(fontGroup).getByRole('button', { name: 'Sans' });
+    const serifBtn = within(fontGroup).getByRole('button', { name: 'Serif' });
+
+    expect(sansBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(serifBtn).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(serifBtn);
+    expect(onSelectFont).toHaveBeenCalledWith("Georgia, 'Liberation Serif', serif");
+  });
 });

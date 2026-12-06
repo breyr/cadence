@@ -19,6 +19,8 @@ pub const DEFAULT_CONFIG_TOML: &str = r#"# Cadence configuration
 [theme]
 # "omarchy" | "system" | "light" | "dark" | "sepia"
 preset = "omarchy"
+# Window background opacity (0.2 to 1.0; 1.0 is fully opaque)
+opacity = 0.92
 
 [typography]
 font_family = "'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace"
@@ -78,12 +80,14 @@ pub struct AppConfig {
 #[serde(default)]
 pub struct ThemeConfig {
     pub preset: String,
+    pub opacity: f64,
 }
 
 impl Default for ThemeConfig {
     fn default() -> Self {
         Self {
             preset: "omarchy".to_string(),
+            opacity: 0.92,
         }
     }
 }
@@ -435,6 +439,7 @@ mod tests {
         let defaults = AppConfig::default();
 
         assert_eq!(defaults.theme.preset, "omarchy");
+        assert_eq!(defaults.theme.opacity, 0.92);
         assert_eq!(
             defaults.typography.font_family,
             "'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace"

@@ -10,7 +10,7 @@ body,
   margin: 0;
   padding: 0;
   height: 100%;
-  background: var(--cadence-bg);
+  background: transparent;
   color: var(--cadence-fg);
   font-family: var(--cadence-font);
   -webkit-font-smoothing: antialiased;
@@ -22,7 +22,7 @@ body,
   flex-direction: column;
   height: 100vh;
   overflow: hidden;
-  background: var(--cadence-bg);
+  background: color-mix(in srgb, var(--cadence-bg) calc(var(--cadence-opacity) * 100%), transparent);
   color: var(--cadence-fg);
 }
 
@@ -470,6 +470,42 @@ body,
   font-family: var(--cadence-font-mono);
   font-size: 11px;
   color: var(--cadence-icon);
+}
+
+.cadence-footer-menu-divider {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--cadence-border);
+}
+
+.cadence-footer-font-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cadence-footer-font-option {
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--cadence-icon);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: color 100ms ease, background-color 100ms ease;
+}
+
+.cadence-footer-font-option:hover,
+.cadence-footer-font-option:focus-visible {
+  background: var(--cadence-accent-soft);
+  color: var(--cadence-fg);
+}
+
+.cadence-footer-font-option[aria-pressed='true'] {
+  color: var(--cadence-fg);
+  font-weight: 600;
 }
 
 .cadence-footer-status {

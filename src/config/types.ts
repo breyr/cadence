@@ -17,6 +17,7 @@ export interface OmarchyTheme {
 
 export interface ThemeConfig {
   preset: ThemePreset;
+  opacity: number;
 }
 
 export interface HeadingScalesConfig {
@@ -65,6 +66,7 @@ export interface ConfigLoadResult {
 export const DEFAULT_APP_CONFIG: AppConfig = {
   theme: {
     preset: 'omarchy',
+    opacity: 0.92,
   },
   typography: {
     font_family: "'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace",

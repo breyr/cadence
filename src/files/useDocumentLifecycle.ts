@@ -22,8 +22,10 @@ export interface DocumentLifecycle {
   isDirty: boolean;
   tocOpen: boolean;
   recentFiles: string[];
+  fontFamily: string | null;
   handleEditorChange: (nextMarkdown: string) => void;
   toggleToc: () => void;
+  setFontFamily: (fontStack: string) => void;
   newFile: () => Promise<void>;
   openFile: () => Promise<void>;
   openFilePath: (path: string) => Promise<void>;
@@ -41,6 +43,7 @@ export function useDocumentLifecycle(
   const [isDirty, setIsDirty] = useState<boolean>(false);
   const [tocOpen, setTocOpen] = useState<boolean>(false);
   const [recentFiles, setRecentFiles] = useState<string[]>([]);
+  const [fontFamily, setFontFamilyState] = useState<string | null>(null);
 
   const markdownRef = useRef<string>(markdown);
   const filePathRef = useRef<string | null>(filePath);
@@ -57,6 +60,7 @@ export function useDocumentLifecycle(
       uiStateRef.current = next;
       setTocOpen(next.toc_open);
       setRecentFiles(next.recent_files);
+      setFontFamilyState(next.font_family ?? null);
       void bridge.saveUiState(next);
     },
     [bridge],
@@ -89,6 +93,7 @@ export function useDocumentLifecycle(
       uiStateRef.current = uiState;
       setTocOpen(uiState.toc_open);
       setRecentFiles(uiState.recent_files);
+      setFontFamilyState(uiState.font_family ?? null);
 
       if (initialFile) {
         try {
@@ -173,11 +178,22 @@ export function useDocumentLifecycle(
 
   const toggleToc = useCallback(() => {
     const next: UiState = {
+      ...uiStateRef.current,
       toc_open: !uiStateRef.current.toc_open,
-      recent_files: uiStateRef.current.recent_files,
     };
     persistUiState(next);
   }, [persistUiState]);
+
+  const setFontFamily = useCallback(
+    (fontStack: string) => {
+      const next: UiState = {
+        ...uiStateRef.current,
+        font_family: fontStack,
+      };
+      persistUiState(next);
+    },
+    [persistUiState],
+  );
 
   const confirmIfDirty = useCallback(async (): Promise<boolean> => {
     if (!isDirtyRef.current) return true;
@@ -249,8 +265,10 @@ export function useDocumentLifecycle(
     isDirty,
     tocOpen,
     recentFiles,
+    fontFamily,
     handleEditorChange,
     toggleToc,
+    setFontFamily,
     newFile,
     openFile,
     openFilePath,

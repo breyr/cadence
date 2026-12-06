@@ -34,6 +34,7 @@ export function createFakeBridge(overrides?: {
   let uiState: UiState = {
     toc_open: overrides?.uiState?.toc_open ?? false,
     recent_files: overrides?.uiState?.recent_files ?? [],
+    font_family: overrides?.uiState?.font_family ?? null,
   };
   let configResult: ConfigLoadResult = {
     config: {

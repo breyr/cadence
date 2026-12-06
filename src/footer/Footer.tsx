@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { FONT_PRESETS } from './fonts';
 import { formatWordCount } from './wordCount';
 
 function TocLinesIcon() {
@@ -80,6 +81,8 @@ export interface FooterProps {
   onSaveFile: () => void;
   activeStyle: FooterBlockStyle;
   onSelectStyle: (style: FooterBlockStyle) => void;
+  activeFont?: string;
+  onSelectFont?: (fontStack: string) => void;
   shortcutHints?: Partial<StyleShortcutHints>;
   fileName: string | null;
   isDirty: boolean;
@@ -134,6 +137,8 @@ export function Footer({
   onSaveFile,
   activeStyle,
   onSelectStyle,
+  activeFont,
+  onSelectFont,
   shortcutHints,
   fileName,
   isDirty,
@@ -249,6 +254,30 @@ export function Footer({
                     <kbd className="cadence-footer-style-shortcut">{resolvedHints[option.style]}</kbd>
                   </button>
                 ))}
+
+                {onSelectFont && (
+                  <>
+                    <div className="cadence-footer-menu-divider" role="separator" />
+                    <div className="cadence-footer-font-group" role="group" aria-label="Font">
+                      {FONT_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          className="cadence-footer-font-option"
+                          aria-pressed={activeFont === preset.stack}
+                          style={{ fontFamily: preset.stack }}
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => {
+                            onSelectFont(preset.stack);
+                            setMenuOpen(false);
+                          }}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>

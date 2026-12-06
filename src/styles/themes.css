@@ -45,6 +45,7 @@
 }
 
 :root {
+  --cadence-opacity: 0.92;
   --cadence-font: 'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace;
   --cadence-font-mono: 'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace;
   --cadence-font-size: 17px;

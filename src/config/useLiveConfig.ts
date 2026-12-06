@@ -83,6 +83,8 @@ export function applyConfigToDocument(
   const root = doc.documentElement;
   root.setAttribute('data-theme', resolveThemePreset(config.theme.preset, omarchyTheme));
   applyOmarchyThemeToDocument(omarchyTheme, config.theme.preset === 'omarchy', doc);
+  const clampedOpacity = Math.min(1, Math.max(0.2, config.theme.opacity));
+  root.style.setProperty('--cadence-opacity', String(clampedOpacity));
   root.style.setProperty('--cadence-font', config.typography.font_family);
   root.style.setProperty('--cadence-font-mono', config.typography.mono_font_family);
   root.style.setProperty('--cadence-font-size', `${config.typography.base_size_px}px`);

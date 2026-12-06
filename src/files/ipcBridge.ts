@@ -12,6 +12,7 @@ export interface RecoverySnapshot {
 export interface UiState {
   toc_open: boolean;
   recent_files: string[];
+  font_family?: string | null;
 }
 
 export interface CadenceBridge {
