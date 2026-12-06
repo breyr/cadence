@@ -203,4 +203,30 @@ describe('Footer', () => {
     await user.click(serifBtn);
     expect(onSelectFont).toHaveBeenCalledWith("Georgia, 'Liberation Serif', serif");
   });
+
+  it('opens a read-only keyboard shortcuts map from the info icon and closes on Escape', async () => {
+    const user = userEvent.setup();
+    renderFooter({
+      shortcuts: [
+        { label: 'Heading 1', shortcut: 'Ctrl+1' },
+        { label: 'Toggle ToC', shortcut: 'Ctrl+\\' },
+      ],
+    });
+
+    const infoBtn = screen.getByRole('button', { name: /keyboard shortcuts/i });
+    expect(infoBtn).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(infoBtn);
+    expect(infoBtn).toHaveAttribute('aria-expanded', 'true');
+
+    const dialog = screen.getByRole('dialog', { name: /keyboard shortcuts/i });
+    expect(within(dialog).getByText('Heading 1')).toBeInTheDocument();
+    expect(within(dialog).getByText('Ctrl+1')).toBeInTheDocument();
+    expect(within(dialog).getByText('Toggle ToC')).toBeInTheDocument();
+    expect(within(dialog).getByText('Ctrl+\\')).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: /keyboard shortcuts/i })).not.toBeInTheDocument();
+    expect(infoBtn).toHaveAttribute('aria-expanded', 'false');
+  });
 });

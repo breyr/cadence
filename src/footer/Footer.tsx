@@ -67,11 +67,38 @@ function LetterAIcon() {
   );
 }
 
+function InfoIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect
+        x="2.2"
+        y="2.2"
+        width="11.6"
+        height="11.6"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
+      <path
+        d="M8 7.2V11.2M8 4.8V5.1"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="square"
+      />
+    </svg>
+  );
+}
+
 /** Block style selectable from the footer text style chooser. */
 export type FooterBlockStyle = 'paragraph' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 
 /** Keyboard shortcut labels displayed alongside each block style option. */
 export type StyleShortcutHints = Record<FooterBlockStyle, string>;
+
+/** Single read-only entry in the keyboard shortcuts reference popover. */
+export interface ShortcutEntry {
+  label: string;
+  shortcut: string;
+}
 
 /** Props for the minimal Cadence footer bar. */
 export interface FooterProps {
@@ -84,6 +111,7 @@ export interface FooterProps {
   activeFont?: string;
   onSelectFont?: (fontStack: string) => void;
   shortcutHints?: Partial<StyleShortcutHints>;
+  shortcuts?: readonly ShortcutEntry[];
   fileName: string | null;
   isDirty: boolean;
   wordCount: number;
@@ -140,14 +168,18 @@ export function Footer({
   activeFont,
   onSelectFont,
   shortcutHints,
+  shortcuts,
   fileName,
   isDirty,
   wordCount,
   statusMessage,
 }: FooterProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const shortcutsRef = useRef<HTMLDivElement>(null);
+  const infoTriggerRef = useRef<HTMLButtonElement>(null);
 
   const resolvedHints: StyleShortcutHints = {
     ...DEFAULT_SHORTCUT_HINTS,
@@ -182,6 +214,35 @@ export function Footer({
       document.removeEventListener('mousedown', handlePointerDown);
     };
   }, [menuOpen]);
+
+  useEffect(() => {
+    if (!shortcutsOpen) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setShortcutsOpen(false);
+        infoTriggerRef.current?.focus();
+      }
+    };
+
+    const handlePointerDown = (event: MouseEvent) => {
+      const target = event.target;
+      if (target instanceof Node && !shortcutsRef.current?.contains(target)) {
+        setShortcutsOpen(false);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handlePointerDown);
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handlePointerDown);
+    };
+  }, [shortcutsOpen]);
 
   const handleSelectStyle = (style: FooterBlockStyle) => {
     onSelectStyle(style);
@@ -296,6 +357,44 @@ export function Footer({
 
       <div className="cadence-footer-right">
         <span className="cadence-footer-wordcount">{formatWordCount(wordCount)}</span>
+
+        <div className="cadence-footer-shortcuts-wrap" ref={shortcutsRef}>
+          <button
+            ref={infoTriggerRef}
+            type="button"
+            className="cadence-footer-btn"
+            aria-label="Keyboard shortcuts"
+            aria-expanded={shortcutsOpen}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              setMenuOpen(false);
+              setShortcutsOpen((open) => !open);
+            }}
+          >
+            <InfoIcon />
+          </button>
+
+          {shortcutsOpen && (
+            <div
+              className="cadence-footer-shortcuts-popover"
+              role="dialog"
+              aria-label="Keyboard shortcuts"
+            >
+              <div className="cadence-footer-shortcuts-title">Shortcuts</div>
+              <dl className="cadence-footer-shortcuts-list">
+                {(shortcuts ?? []).map((entry) => (
+                  <div key={entry.label} className="cadence-footer-shortcuts-row">
+                    <dt>{entry.label}</dt>
+                    <dd>
+                      <kbd className="cadence-footer-style-shortcut">{entry.shortcut}</kbd>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="cadence-footer-shortcuts-note">~/.config/cadence/config.toml</p>
+            </div>
+          )}
+        </div>
       </div>
     </footer>
   );

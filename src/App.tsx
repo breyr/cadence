@@ -16,7 +16,7 @@ import {
 import { tauriBridge, type CadenceBridge } from './files/ipcBridge';
 import { QuickOpenModal } from './files/QuickOpenModal';
 import { useDocumentLifecycle } from './files/useDocumentLifecycle';
-import { Footer, type StyleShortcutHints } from './footer/Footer';
+import { Footer, type ShortcutEntry, type StyleShortcutHints } from './footer/Footer';
 import { countWords } from './footer/wordCount';
 import {
   extractHeadingsFromDoc,
@@ -213,6 +213,27 @@ export function App({ bridge = tauriBridge }: AppProps) {
     [config.keybindings],
   );
 
+  const shortcutEntries: ShortcutEntry[] = useMemo(
+    () => [
+      { label: 'Body text', shortcut: formatShortcutForDisplay(config.keybindings.paragraph) },
+      { label: 'Heading 1', shortcut: formatShortcutForDisplay(config.keybindings.heading_1) },
+      { label: 'Heading 2', shortcut: formatShortcutForDisplay(config.keybindings.heading_2) },
+      { label: 'Heading 3', shortcut: formatShortcutForDisplay(config.keybindings.heading_3) },
+      { label: 'Heading 4', shortcut: formatShortcutForDisplay(config.keybindings.heading_4) },
+      { label: 'Heading 5', shortcut: formatShortcutForDisplay(config.keybindings.heading_5) },
+      { label: 'Heading 6', shortcut: formatShortcutForDisplay(config.keybindings.heading_6) },
+      { label: 'Larger heading', shortcut: formatShortcutForDisplay(config.keybindings.heading_size_up) },
+      { label: 'Smaller heading', shortcut: formatShortcutForDisplay(config.keybindings.heading_size_down) },
+      { label: 'Toggle ToC', shortcut: formatShortcutForDisplay(config.keybindings.toggle_toc) },
+      { label: 'Quick open', shortcut: formatShortcutForDisplay(config.keybindings.quick_open) },
+      { label: 'New file', shortcut: formatShortcutForDisplay(config.keybindings.file_new) },
+      { label: 'Open file', shortcut: formatShortcutForDisplay(config.keybindings.file_open) },
+      { label: 'Save', shortcut: formatShortcutForDisplay(config.keybindings.file_save) },
+      { label: 'Save as', shortcut: formatShortcutForDisplay(config.keybindings.file_save_as) },
+    ],
+    [config.keybindings],
+  );
+
   return (
     <div className="cadence-shell">
       <div className="cadence-workspace">
@@ -257,6 +278,7 @@ export function App({ bridge = tauriBridge }: AppProps) {
         activeFont={effectiveFont}
         onSelectFont={lifecycle.setFontFamily}
         shortcutHints={shortcutHints}
+        shortcuts={shortcutEntries}
         fileName={lifecycle.fileName}
         isDirty={lifecycle.isDirty}
         wordCount={wordCount}
