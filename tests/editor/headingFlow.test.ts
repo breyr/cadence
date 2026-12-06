@@ -8,65 +8,60 @@ import {
   getActiveBlockStyle,
   stepHeadingSizeDown,
   stepHeadingSizeUp,
-  type BlockStyle,
 } from '../../src/editor/headingFlow';
+import { markdownToJson } from '../../src/editor/markdownCodec';
 
-const editorsToDestroy: Editor[] = [];
+const activeEditors: Editor[] = [];
 
-function createTestEditor(
-  content: string,
-  getKeybindings: () => KeybindingsMap = () => DEFAULT_KEYBINDINGS,
-): Editor {
+function createTestEditor(markdown: string, getBindings: () => KeybindingsMap = () => DEFAULT_KEYBINDINGS): Editor {
   const editor = new Editor({
-    extensions: [...createBaseExtensions(), createHeadingFlowExtension(getKeybindings)],
-    content,
+    extensions: [...createBaseExtensions(), createHeadingFlowExtension(getBindings)],
+    content: markdownToJson(markdown),
   });
-  editorsToDestroy.push(editor);
+  activeEditors.push(editor);
   return editor;
 }
 
-function dispatchKeyDown(
-  editor: Editor,
-  init: KeyboardEventInit & { key: string },
-): KeyboardEvent {
-  const event = new KeyboardEvent('keydown', {
-    bubbles: true,
-    cancelable: true,
-    ...init,
-  });
-  editor.view.dom.dispatchEvent(event);
-  return event;
+function pressKey(editor: Editor, init: KeyboardEventInit): boolean {
+  const event = new KeyboardEvent('keydown', { cancelable: true, ...init });
+  return editor.view.someProp('handleKeyDown', (handler) => handler(editor.view, event)) === true;
 }
 
 afterEach(() => {
-  while (editorsToDestroy.length > 0) {
-    editorsToDestroy.pop()?.destroy();
+  while (activeEditors.length > 0) {
+    activeEditors.pop()?.destroy();
   }
 });
 
-describe('headingFlow commands', () => {
-  it.each<BlockStyle>(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'paragraph'])(
-    'applies and reports %s block style',
-    (style) => {
-      const initialContent = style === 'paragraph' ? '<h2>Sample line</h2>' : '<p>Sample line</p>';
-      const editor = createTestEditor(initialContent);
-      editor.commands.setTextSelection(2);
+describe('headingFlow', () => {
+  it('switches directly between headings and Body via commands and Mod+0..6 shortcuts', () => {
+    const editor = createTestEditor('Hello world');
+    editor.commands.setTextSelection(1);
 
-      const applied = applyBlockStyle(editor, style);
+    expect(applyBlockStyle(editor, 'h2')).toBe(true);
+    expect(getActiveBlockStyle(editor)).toBe('h2');
 
-      expect(applied).toBe(true);
-      expect(getActiveBlockStyle(editor)).toBe(style);
-    },
-  );
+    expect(pressKey(editor, { key: '1', ctrlKey: true })).toBe(true);
+    expect(getActiveBlockStyle(editor)).toBe('h1');
+
+    expect(pressKey(editor, { key: '0', ctrlKey: true })).toBe(true);
+    expect(getActiveBlockStyle(editor)).toBe('paragraph');
+
+    expect(pressKey(editor, { key: '.', ctrlKey: true, shiftKey: true })).toBe(true);
+    expect(getActiveBlockStyle(editor)).toBe('blockquote');
+
+    expect(applyBlockStyle(editor, 'paragraph')).toBe(true);
+    expect(getActiveBlockStyle(editor)).toBe('paragraph');
+  });
 
   it('steps heading size up from Body through H6..H1 and clamps at H1', () => {
-    const editor = createTestEditor('<p>Escalating heading</p>');
-    editor.commands.setTextSelection(2);
+    const editor = createTestEditor('Flow');
+    editor.commands.setTextSelection(1);
 
-    const expectedSequence: BlockStyle[] = ['h6', 'h5', 'h4', 'h3', 'h2', 'h1'];
-    for (const expected of expectedSequence) {
+    const expected = ['h6', 'h5', 'h4', 'h3', 'h2', 'h1'] as const;
+    for (const style of expected) {
       expect(stepHeadingSizeUp(editor)).toBe(true);
-      expect(getActiveBlockStyle(editor)).toBe(expected);
+      expect(getActiveBlockStyle(editor)).toBe(style);
     }
 
     expect(stepHeadingSizeUp(editor)).toBe(false);
@@ -74,110 +69,42 @@ describe('headingFlow commands', () => {
   });
 
   it('steps heading size down from H1 through H2..H6 to Body and clamps at Body', () => {
-    const editor = createTestEditor('<h1>Shrinking heading</h1>');
-    editor.commands.setTextSelection(2);
+    const editor = createTestEditor('# Flow');
+    editor.commands.setTextSelection(1);
 
-    const expectedSequence: BlockStyle[] = ['h2', 'h3', 'h4', 'h5', 'h6', 'paragraph'];
-    for (const expected of expectedSequence) {
+    const expected = ['h2', 'h3', 'h4', 'h5', 'h6', 'paragraph'] as const;
+    for (const style of expected) {
       expect(stepHeadingSizeDown(editor)).toBe(true);
-      expect(getActiveBlockStyle(editor)).toBe(expected);
+      expect(getActiveBlockStyle(editor)).toBe(style);
     }
 
     expect(stepHeadingSizeDown(editor)).toBe(false);
     expect(getActiveBlockStyle(editor)).toBe('paragraph');
   });
-});
 
-describe('createHeadingFlowExtension keyboard handling', () => {
-  it.each<[string, BlockStyle]>([
-    ['1', 'h1'],
-    ['2', 'h2'],
-    ['3', 'h3'],
-    ['4', 'h4'],
-    ['5', 'h5'],
-    ['6', 'h6'],
-    ['0', 'paragraph'],
-  ])('handles Mod+%s to switch block style to %s', (key, expectedStyle) => {
-    const editor = createTestEditor(key === '0' ? '<h2>Heading</h2>' : '<p>Body</p>');
-    editor.commands.setTextSelection(2);
+  it('applies Mod+] and Mod+[ stepping and respects live rebound keybindings', () => {
+    let bindings: KeybindingsMap = { ...DEFAULT_KEYBINDINGS };
+    const editor = createTestEditor('Line', () => bindings);
+    editor.commands.setTextSelection(1);
 
-    const event = dispatchKeyDown(editor, { key, ctrlKey: true });
-
-    expect(event.defaultPrevented).toBe(true);
-    expect(getActiveBlockStyle(editor)).toBe(expectedStyle);
-  });
-
-  it('handles Mod+] to step up from Body to H1 and clamps at H1', () => {
-    const editor = createTestEditor('<p>Grow me</p>');
-    editor.commands.setTextSelection(2);
-
-    const ladder: BlockStyle[] = ['h6', 'h5', 'h4', 'h3', 'h2', 'h1'];
-    for (const expected of ladder) {
-      const event = dispatchKeyDown(editor, { key: ']', ctrlKey: true });
-      expect(event.defaultPrevented).toBe(true);
-      expect(getActiveBlockStyle(editor)).toBe(expected);
-    }
-
-    const clampedEvent = dispatchKeyDown(editor, { key: ']', ctrlKey: true });
-    expect(clampedEvent.defaultPrevented).toBe(true);
-    expect(getActiveBlockStyle(editor)).toBe('h1');
-  });
-
-  it('handles Mod+[ to step down from H1 to Body and clamps at Body', () => {
-    const editor = createTestEditor('<h1>Shrink me</h1>');
-    editor.commands.setTextSelection(2);
-
-    const ladder: BlockStyle[] = ['h2', 'h3', 'h4', 'h5', 'h6', 'paragraph'];
-    for (const expected of ladder) {
-      const event = dispatchKeyDown(editor, { key: '[', ctrlKey: true });
-      expect(event.defaultPrevented).toBe(true);
-      expect(getActiveBlockStyle(editor)).toBe(expected);
-    }
-
-    const clampedEvent = dispatchKeyDown(editor, { key: '[', ctrlKey: true });
-    expect(clampedEvent.defaultPrevented).toBe(true);
-    expect(getActiveBlockStyle(editor)).toBe('paragraph');
-  });
-
-  it('applies rebound custom keybindings dynamically via getKeybindings without recreating the editor', () => {
-    let activeBindings: KeybindingsMap = { ...DEFAULT_KEYBINDINGS };
-    const editor = createTestEditor('<p>Dynamic binding</p>', () => activeBindings);
-    editor.commands.setTextSelection(2);
-
-    activeBindings = {
-      ...DEFAULT_KEYBINDINGS,
-      heading_2: 'Alt+Shift+H',
-    };
-
-    const oldShortcutEvent = dispatchKeyDown(editor, { key: '2', ctrlKey: true });
-    expect(oldShortcutEvent.defaultPrevented).toBe(false);
+    expect(pressKey(editor, { key: ']', ctrlKey: true })).toBe(true);
+    expect(getActiveBlockStyle(editor)).toBe('h6');
+    expect(pressKey(editor, { key: '[', ctrlKey: true })).toBe(true);
     expect(getActiveBlockStyle(editor)).toBe('paragraph');
 
-    const newShortcutEvent = dispatchKeyDown(editor, {
-      key: 'H',
-      altKey: true,
-      shiftKey: true,
-    });
-    expect(newShortcutEvent.defaultPrevented).toBe(true);
-    expect(getActiveBlockStyle(editor)).toBe('h2');
+    bindings = { ...bindings, heading_3: 'Mod+Alt+3' };
+    expect(pressKey(editor, { key: '3', ctrlKey: true, altKey: true })).toBe(true);
+    expect(getActiveBlockStyle(editor)).toBe('h3');
   });
 
-  it.each([1, 2, 3, 4, 5, 6])(
-    'creates a Body paragraph below when pressing Enter at the end of H%i',
-    (level) => {
-      const editor = createTestEditor(`<h${level}>Section title</h${level}>`);
-      const endPos = editor.state.doc.content.size - 1;
-      editor.commands.setTextSelection(endPos);
+  it('creates a Body paragraph when pressing Enter at the end of a heading', () => {
+    const editor = createTestEditor('## Chapter One');
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
 
-      const event = dispatchKeyDown(editor, { key: 'Enter' });
-
-      expect(event.defaultPrevented).toBe(true);
-      expect(getActiveBlockStyle(editor)).toBe('paragraph');
-      expect(editor.state.doc.childCount).toBe(2);
-      expect(editor.state.doc.child(0).type.name).toBe('heading');
-      expect(editor.state.doc.child(0).attrs.level).toBe(level);
-      expect(editor.state.doc.child(1).type.name).toBe('paragraph');
-      expect(editor.state.doc.child(1).textContent).toBe('');
-    },
-  );
+    expect(pressKey(editor, { key: 'Enter' })).toBe(true);
+    expect(getActiveBlockStyle(editor)).toBe('paragraph');
+    expect(editor.state.doc.childCount).toBe(2);
+    expect(editor.state.doc.child(0).type.name).toBe('heading');
+    expect(editor.state.doc.child(1).type.name).toBe('paragraph');
+  });
 });

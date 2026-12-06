@@ -89,7 +89,7 @@ function InfoIcon() {
 }
 
 /** Block style selectable from the footer text style chooser. */
-export type FooterBlockStyle = 'paragraph' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+export type FooterBlockStyle = 'paragraph' | 'blockquote' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 
 /** Keyboard shortcut labels displayed alongside each block style option. */
 export type StyleShortcutHints = Record<FooterBlockStyle, string>;
@@ -126,6 +126,7 @@ interface StyleOption {
 
 const STYLE_OPTIONS: readonly StyleOption[] = [
   { style: 'paragraph', shortLabel: 'Body', menuLabel: 'Body' },
+  { style: 'blockquote', shortLabel: 'Quote', menuLabel: 'Blockquote' },
   { style: 'h1', shortLabel: 'H1', menuLabel: 'Heading 1' },
   { style: 'h2', shortLabel: 'H2', menuLabel: 'Heading 2' },
   { style: 'h3', shortLabel: 'H3', menuLabel: 'Heading 3' },
@@ -136,6 +137,7 @@ const STYLE_OPTIONS: readonly StyleOption[] = [
 
 const SHORT_LABELS: Record<FooterBlockStyle, string> = {
   paragraph: 'Body',
+  blockquote: 'Quote',
   h1: 'H1',
   h2: 'H2',
   h3: 'H3',
@@ -146,6 +148,7 @@ const SHORT_LABELS: Record<FooterBlockStyle, string> = {
 
 const DEFAULT_SHORTCUT_HINTS: StyleShortcutHints = {
   paragraph: 'Mod+0',
+  blockquote: 'Mod+Shift+.',
   h1: 'Mod+1',
   h2: 'Mod+2',
   h3: 'Mod+3',

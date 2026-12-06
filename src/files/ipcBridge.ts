@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { confirm, open, save } from '@tauri-apps/plugin-dialog';
+import { open, save } from '@tauri-apps/plugin-dialog';
 import { DEFAULT_APP_CONFIG, type ConfigLoadResult, type OmarchyTheme } from '../config/types';
 
 export interface RecoverySnapshot {
@@ -104,9 +104,8 @@ export const tauriBridge: CadenceBridge = {
     });
     return selected ?? null;
   },
-  async confirmDiscard(message) {
-    if (!isTauriRuntime()) return true;
-    return confirm(message, { title: 'Unsaved Changes', kind: 'warning' });
+  async confirmDiscard() {
+    return true;
   },
   async onConfigChanged(handler) {
     if (!isTauriRuntime()) return () => {};

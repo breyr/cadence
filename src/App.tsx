@@ -13,6 +13,7 @@ import {
   getActiveBlockStyle,
   type BlockStyle,
 } from './editor/headingFlow';
+import { ConfirmDiscardModal } from './files/ConfirmDiscardModal';
 import { tauriBridge, type CadenceBridge } from './files/ipcBridge';
 import { QuickOpenModal } from './files/QuickOpenModal';
 import { useDocumentLifecycle } from './files/useDocumentLifecycle';
@@ -30,8 +31,24 @@ export interface AppProps {
 }
 
 export function App({ bridge = tauriBridge }: AppProps) {
-  const { config, statusMessage } = useLiveConfig(bridge);
-  const lifecycle = useDocumentLifecycle(bridge, config.editor);
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    message: string;
+    resolve: (confirmed: boolean) => void;
+  } | null>(null);
+
+  const effectiveBridge = useMemo<CadenceBridge>(
+    () => ({
+      ...bridge,
+      confirmDiscard: (message: string) =>
+        new Promise<boolean>((resolve) => {
+          setPendingConfirm({ message, resolve });
+        }),
+    }),
+    [bridge],
+  );
+
+  const { config, statusMessage } = useLiveConfig(effectiveBridge);
+  const lifecycle = useDocumentLifecycle(effectiveBridge, config.editor);
 
   const editorRef = useRef<Editor | null>(null);
   const keybindingsRef = useRef<KeybindingsMap>(config.keybindings);
@@ -203,6 +220,7 @@ export function App({ bridge = tauriBridge }: AppProps) {
   const shortcutHints: StyleShortcutHints = useMemo(
     () => ({
       paragraph: formatShortcutForDisplay(config.keybindings.paragraph),
+      blockquote: formatShortcutForDisplay(config.keybindings.blockquote),
       h1: formatShortcutForDisplay(config.keybindings.heading_1),
       h2: formatShortcutForDisplay(config.keybindings.heading_2),
       h3: formatShortcutForDisplay(config.keybindings.heading_3),
@@ -216,6 +234,7 @@ export function App({ bridge = tauriBridge }: AppProps) {
   const shortcutEntries: ShortcutEntry[] = useMemo(
     () => [
       { label: 'Body text', shortcut: formatShortcutForDisplay(config.keybindings.paragraph) },
+      { label: 'Blockquote', shortcut: formatShortcutForDisplay(config.keybindings.blockquote) },
       { label: 'Heading 1', shortcut: formatShortcutForDisplay(config.keybindings.heading_1) },
       { label: 'Heading 2', shortcut: formatShortcutForDisplay(config.keybindings.heading_2) },
       { label: 'Heading 3', shortcut: formatShortcutForDisplay(config.keybindings.heading_3) },
@@ -294,6 +313,19 @@ export function App({ bridge = tauriBridge }: AppProps) {
         }}
         onClose={() => {
           setQuickOpenVisible(false);
+          editorRef.current?.commands.focus();
+        }}
+      />
+
+      <ConfirmDiscardModal
+        message={pendingConfirm?.message ?? null}
+        onConfirm={() => {
+          pendingConfirm?.resolve(true);
+          setPendingConfirm(null);
+        }}
+        onCancel={() => {
+          pendingConfirm?.resolve(false);
+          setPendingConfirm(null);
           editorRef.current?.commands.focus();
         }}
       />

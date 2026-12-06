@@ -182,4 +182,29 @@ describe('App integration', () => {
     expect(document.documentElement.style.getPropertyValue('--cadence-fg')).toBe('#1c1b18');
     expect(document.documentElement.style.getPropertyValue('--cadence-accent')).toBe('#b45309');
   });
+
+  it('prompts in-app before discarding unsaved edits when clicking the Folder icon, then opens the selected file', async () => {
+    const user = userEvent.setup();
+    const fake = createFakeBridge({
+      files: { '/notes/other.md': '# Opened File' },
+      recovery: {
+        file_path: null,
+        content: 'Unsaved scratchpad',
+        updated_at: 1700000000,
+      },
+      uiState: { toc_open: true },
+    });
+    fake.nextOpenDialogPath = '/notes/other.md';
+
+    render(<App bridge={fake.bridge} />);
+    expect(await screen.findByText('Unsaved')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /open file/i }));
+
+    expect(screen.getByRole('alertdialog', { name: /unsaved changes/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /discard/i }));
+
+    expect(await screen.findByText('other.md')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Opened File' })).toBeInTheDocument();
+  });
 });

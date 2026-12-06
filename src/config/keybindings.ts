@@ -9,6 +9,7 @@ export type KeybindingAction =
   | 'heading_5'
   | 'heading_6'
   | 'paragraph'
+  | 'blockquote'
   | 'heading_size_up'
   | 'heading_size_down'
   | 'toggle_toc'
@@ -39,6 +40,7 @@ const KEYBINDING_ACTIONS: readonly KeybindingAction[] = [
   'heading_5',
   'heading_6',
   'paragraph',
+  'blockquote',
   'heading_size_up',
   'heading_size_down',
   'toggle_toc',
@@ -60,6 +62,7 @@ export const DEFAULT_KEYBINDINGS: KeybindingsMap = {
   heading_5: 'Mod+5',
   heading_6: 'Mod+6',
   paragraph: 'Mod+0',
+  blockquote: 'Mod+Shift+.',
   heading_size_up: 'Mod+]',
   heading_size_down: 'Mod+[',
   toggle_toc: 'Mod+\\',
@@ -191,7 +194,15 @@ export function matchesKeyEvent(
     return false;
   }
 
-  return event.key.toLowerCase() === parsed.key.toLowerCase();
+  const eventKey = event.key.toLowerCase();
+  const targetKey = parsed.key.toLowerCase();
+  if (eventKey === targetKey) {
+    return true;
+  }
+  if (parsed.shift && targetKey === '.' && eventKey === '>') {
+    return true;
+  }
+  return false;
 }
 
 /**

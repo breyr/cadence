@@ -9,11 +9,12 @@ import {
 /**
  * Textblock style identifiers supported by Cadence's heading-flow commands and footer chooser.
  */
-export type BlockStyle = 'paragraph' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+export type BlockStyle = 'paragraph' | 'blockquote' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 
 type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
+type HeadingStyle = Exclude<BlockStyle, 'paragraph' | 'blockquote'>;
 
-const HEADING_STYLES: ReadonlyArray<readonly [HeadingLevel, Exclude<BlockStyle, 'paragraph'>]> = [
+const HEADING_STYLES: ReadonlyArray<readonly [HeadingLevel, HeadingStyle]> = [
   [1, 'h1'],
   [2, 'h2'],
   [3, 'h3'],
@@ -22,7 +23,7 @@ const HEADING_STYLES: ReadonlyArray<readonly [HeadingLevel, Exclude<BlockStyle, 
   [6, 'h6'],
 ];
 
-const STYLE_TO_LEVEL: Record<Exclude<BlockStyle, 'paragraph'>, HeadingLevel> = {
+const STYLE_TO_LEVEL: Record<HeadingStyle, HeadingLevel> = {
   h1: 1,
   h2: 2,
   h3: 3,
@@ -42,6 +43,7 @@ const ACTION_TO_STYLE: Partial<Record<KeybindingAction, BlockStyle>> = {
   heading_5: 'h5',
   heading_6: 'h6',
   paragraph: 'paragraph',
+  blockquote: 'blockquote',
 };
 
 const HEADING_FLOW_PLUGIN_KEY = new PluginKey('cadenceHeadingFlow');
@@ -50,6 +52,9 @@ const HEADING_FLOW_PLUGIN_KEY = new PluginKey('cadenceHeadingFlow');
  * Returns the active block style (`paragraph` or `h1`–`h6`) at the editor's current selection.
  */
 export function getActiveBlockStyle(editor: Editor): BlockStyle {
+  if (editor.isActive('blockquote')) {
+    return 'blockquote';
+  }
   for (const [level, style] of HEADING_STYLES) {
     if (editor.isActive('heading', { level })) {
       return style;
@@ -59,11 +64,17 @@ export function getActiveBlockStyle(editor: Editor): BlockStyle {
 }
 
 /**
- * Converts the current textblock to the requested heading level or Body paragraph.
+ * Converts the current textblock to the requested heading level, blockquote, or Body paragraph.
  */
 export function applyBlockStyle(editor: Editor, style: BlockStyle): boolean {
+  if (style === 'blockquote') {
+    return editor.chain().focus().toggleBlockquote().run();
+  }
+  if (editor.isActive('blockquote')) {
+    editor.chain().focus().unsetBlockquote().run();
+  }
   if (style === 'paragraph') {
-    return editor.chain().focus().setParagraph().run();
+    return editor.isActive('paragraph') ? true : editor.chain().focus().setParagraph().run();
   }
   return editor.chain().focus().setHeading({ level: STYLE_TO_LEVEL[style] }).run();
 }

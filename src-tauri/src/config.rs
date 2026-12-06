@@ -56,6 +56,7 @@ heading_4 = "Mod+4"
 heading_5 = "Mod+5"
 heading_6 = "Mod+6"
 paragraph = "Mod+0"
+blockquote = "Mod+Shift+."
 heading_size_up = "Mod+]"
 heading_size_down = "Mod+["
 toggle_toc = "Mod+\\"
@@ -186,6 +187,7 @@ pub struct KeybindingsConfig {
     pub heading_5: String,
     pub heading_6: String,
     pub paragraph: String,
+    pub blockquote: String,
     pub heading_size_up: String,
     pub heading_size_down: String,
     pub toggle_toc: String,
@@ -206,6 +208,7 @@ impl Default for KeybindingsConfig {
             heading_5: "Mod+5".to_string(),
             heading_6: "Mod+6".to_string(),
             paragraph: "Mod+0".to_string(),
+            blockquote: "Mod+Shift+.".to_string(),
             heading_size_up: "Mod+]".to_string(),
             heading_size_down: "Mod+[".to_string(),
             toggle_toc: "Mod+\\".to_string(),

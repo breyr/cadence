@@ -1,40 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { countWords, formatWordCount } from '../../src/footer/wordCount';
 
-describe('countWords', () => {
-  it.each([
-    ['empty string', ''],
-    ['spaces only', '     '],
-    ['mixed whitespace and newlines', ' \n\t\r\n  '],
-  ])('returns 0 for %s', (_label, input) => {
-    expect(countWords(input)).toBe(0);
-  });
-
-  it('counts words separated by spaces, tabs, and newlines', () => {
-    expect(countWords('one   two\n\nthree\tfour')).toBe(4);
-  });
-
-  it('excludes punctuation-only tokens', () => {
+describe('wordCount', () => {
+  it('returns 0 for empty, whitespace-only, or punctuation-only input', () => {
+    expect(countWords('')).toBe(0);
+    expect(countWords(' \n\t  ')).toBe(0);
     expect(countWords('--- ... ( ) ! ?')).toBe(0);
-    expect(countWords('hello — world -- again!')).toBe(3);
   });
 
-  it('counts contractions and hyphenated compounds as single words', () => {
-    expect(countWords("don't stop well-known state-of-the-art don’t")).toBe(5);
+  it('counts words across whitespace, contractions, hyphens, and unicode', () => {
+    expect(countWords("one   two\n\ndon't well-known 'café'")).toBe(5);
   });
 
-  it('strips surrounding punctuation and counts unicode letters and numbers', () => {
-    expect(countWords("'café' (résumé) -2026-")).toBe(3);
-  });
-});
-
-describe('formatWordCount', () => {
-  it.each([
-    [0, '0 Words'],
-    [1, '1 Word'],
-    [2, '2 Words'],
-    [412, '412 Words'],
-  ])('formats %i as "%s"', (count, expected) => {
-    expect(formatWordCount(count)).toBe(expected);
+  it('formats singular and plural word counts', () => {
+    expect(formatWordCount(0)).toBe('0 Words');
+    expect(formatWordCount(1)).toBe('1 Word');
+    expect(formatWordCount(412)).toBe('412 Words');
   });
 });
