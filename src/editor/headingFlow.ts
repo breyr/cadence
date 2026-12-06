@@ -1,0 +1,169 @@
+import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
+import { Extension, type Editor } from '@tiptap/react';
+import {
+  findMatchingAction,
+  type KeybindingAction,
+  type KeybindingsMap,
+} from '../config/keybindings';
+
+/**
+ * Textblock style identifiers supported by Cadence's heading-flow commands and footer chooser.
+ */
+export type BlockStyle = 'paragraph' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+
+type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
+
+const HEADING_STYLES: ReadonlyArray<readonly [HeadingLevel, Exclude<BlockStyle, 'paragraph'>]> = [
+  [1, 'h1'],
+  [2, 'h2'],
+  [3, 'h3'],
+  [4, 'h4'],
+  [5, 'h5'],
+  [6, 'h6'],
+];
+
+const STYLE_TO_LEVEL: Record<Exclude<BlockStyle, 'paragraph'>, HeadingLevel> = {
+  h1: 1,
+  h2: 2,
+  h3: 3,
+  h4: 4,
+  h5: 5,
+  h6: 6,
+};
+
+/** Ordered from visually smallest (Body) to visually largest (H1). */
+const SIZE_LADDER: readonly BlockStyle[] = ['paragraph', 'h6', 'h5', 'h4', 'h3', 'h2', 'h1'];
+
+const ACTION_TO_STYLE: Partial<Record<KeybindingAction, BlockStyle>> = {
+  heading_1: 'h1',
+  heading_2: 'h2',
+  heading_3: 'h3',
+  heading_4: 'h4',
+  heading_5: 'h5',
+  heading_6: 'h6',
+  paragraph: 'paragraph',
+};
+
+const HEADING_FLOW_PLUGIN_KEY = new PluginKey('cadenceHeadingFlow');
+
+/**
+ * Returns the active block style (`paragraph` or `h1`–`h6`) at the editor's current selection.
+ */
+export function getActiveBlockStyle(editor: Editor): BlockStyle {
+  for (const [level, style] of HEADING_STYLES) {
+    if (editor.isActive('heading', { level })) {
+      return style;
+    }
+  }
+  return 'paragraph';
+}
+
+/**
+ * Converts the current textblock to the requested heading level or Body paragraph.
+ */
+export function applyBlockStyle(editor: Editor, style: BlockStyle): boolean {
+  if (style === 'paragraph') {
+    return editor.commands.setParagraph();
+  }
+  return editor.commands.setHeading({ level: STYLE_TO_LEVEL[style] });
+}
+
+/**
+ * Steps the current textblock one level visually larger (`Body → H6 → ... → H1`).
+ * Clamps at `h1` and returns `false` when already at the maximum heading size.
+ */
+export function stepHeadingSizeUp(editor: Editor): boolean {
+  const current = getActiveBlockStyle(editor);
+  const index = SIZE_LADDER.indexOf(current);
+  const nextStyle = SIZE_LADDER[index + 1];
+  if (!nextStyle) {
+    return false;
+  }
+  return applyBlockStyle(editor, nextStyle);
+}
+
+/**
+ * Steps the current textblock one level visually smaller (`H1 → ... → H6 → Body`).
+ * Clamps at `paragraph` and returns `false` when already Body text.
+ */
+export function stepHeadingSizeDown(editor: Editor): boolean {
+  const current = getActiveBlockStyle(editor);
+  const index = SIZE_LADDER.indexOf(current);
+  const nextStyle = SIZE_LADDER[index - 1];
+  if (!nextStyle) {
+    return false;
+  }
+  return applyBlockStyle(editor, nextStyle);
+}
+
+/**
+ * Creates the TipTap extension that handles rebindable heading-flow shortcuts
+ * (read live from `getKeybindings`) and ensures pressing `Enter` at the end of
+ * any heading (`H1`–`H6`) creates a new Body paragraph below it.
+ */
+export function createHeadingFlowExtension(getKeybindings: () => KeybindingsMap): Extension {
+  return Extension.create({
+    name: 'headingFlow',
+
+    addProseMirrorPlugins() {
+      const editor = this.editor;
+
+      return [
+        new Plugin({
+          key: HEADING_FLOW_PLUGIN_KEY,
+          props: {
+            handleKeyDown(view, event) {
+              const action = findMatchingAction(event, getKeybindings());
+              if (action) {
+                const directStyle = ACTION_TO_STYLE[action];
+                if (directStyle) {
+                  event.preventDefault();
+                  applyBlockStyle(editor, directStyle);
+                  return true;
+                }
+                if (action === 'heading_size_up') {
+                  event.preventDefault();
+                  stepHeadingSizeUp(editor);
+                  return true;
+                }
+                if (action === 'heading_size_down') {
+                  event.preventDefault();
+                  stepHeadingSizeDown(editor);
+                  return true;
+                }
+              }
+
+              if (
+                event.key === 'Enter' &&
+                !event.shiftKey &&
+                !event.ctrlKey &&
+                !event.metaKey &&
+                !event.altKey
+              ) {
+                const { selection, schema } = view.state;
+                const { $from } = selection;
+                if (
+                  selection.empty &&
+                  $from.parent.type.name === 'heading' &&
+                  $from.parentOffset === $from.parent.content.size
+                ) {
+                  const paragraphType = schema.nodes.paragraph;
+                  if (paragraphType) {
+                    const insertPos = $from.after();
+                    const tr = view.state.tr.insert(insertPos, paragraphType.create());
+                    tr.setSelection(TextSelection.create(tr.doc, insertPos + 1));
+                    view.dispatch(tr.scrollIntoView());
+                    event.preventDefault();
+                    return true;
+                  }
+                }
+              }
+
+              return false;
+            },
+          },
+        }),
+      ];
+    },
+  });
+}
