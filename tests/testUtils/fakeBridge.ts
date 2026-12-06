@@ -1,4 +1,4 @@
-import type { AppConfig, ConfigLoadResult } from '../../src/config/types';
+import type { AppConfig, ConfigLoadResult, OmarchyTheme } from '../../src/config/types';
 import { DEFAULT_APP_CONFIG } from '../../src/config/types';
 import type { CadenceBridge, RecoverySnapshot, UiState } from '../../src/files/ipcBridge';
 
@@ -9,12 +9,14 @@ export interface FakeBridgeController {
   uiState: UiState;
   configResult: ConfigLoadResult;
   userCss: string;
+  omarchyTheme: OmarchyTheme | null;
   initialFile: string | null;
   nextOpenDialogPath: string | null;
   nextSaveDialogPath: string | null;
   nextConfirmDiscard: boolean;
   emitConfigChanged: (result: ConfigLoadResult) => void;
   emitUserCssChanged: (css: string) => void;
+  emitOmarchyThemeChanged: (theme: OmarchyTheme | null) => void;
 }
 
 export function createFakeBridge(overrides?: {
@@ -24,6 +26,7 @@ export function createFakeBridge(overrides?: {
   config?: Partial<AppConfig>;
   configError?: string | null;
   userCss?: string;
+  omarchyTheme?: OmarchyTheme | null;
   initialFile?: string | null;
 }): FakeBridgeController {
   const files = new Map<string, string>(Object.entries(overrides?.files ?? {}));
@@ -40,9 +43,11 @@ export function createFakeBridge(overrides?: {
     error: overrides?.configError ?? null,
   };
   let userCss = overrides?.userCss ?? '';
+  let omarchyTheme: OmarchyTheme | null = overrides?.omarchyTheme ?? null;
 
   const configListeners = new Set<(result: ConfigLoadResult) => void>();
   const cssListeners = new Set<(css: string) => void>();
+  const omarchyListeners = new Set<(theme: OmarchyTheme | null) => void>();
 
   const controller: FakeBridgeController = {
     files,
@@ -70,6 +75,12 @@ export function createFakeBridge(overrides?: {
     set userCss(val: string) {
       userCss = val;
     },
+    get omarchyTheme() {
+      return omarchyTheme;
+    },
+    set omarchyTheme(val: OmarchyTheme | null) {
+      omarchyTheme = val;
+    },
     initialFile: overrides?.initialFile ?? null,
     nextOpenDialogPath: null,
     nextSaveDialogPath: null,
@@ -84,6 +95,12 @@ export function createFakeBridge(overrides?: {
       userCss = css;
       for (const listener of cssListeners) {
         listener(css);
+      }
+    },
+    emitOmarchyThemeChanged(theme: OmarchyTheme | null) {
+      omarchyTheme = theme;
+      for (const listener of omarchyListeners) {
+        listener(theme);
       }
     },
     bridge: {
@@ -105,6 +122,9 @@ export function createFakeBridge(overrides?: {
       },
       async loadUserCss() {
         return userCss;
+      },
+      async loadOmarchyTheme() {
+        return omarchyTheme;
       },
       async saveRecovery(filePath: string | null, content: string) {
         recovery = { file_path: filePath, content, updated_at: 1700000000 };
@@ -140,6 +160,12 @@ export function createFakeBridge(overrides?: {
         cssListeners.add(handler);
         return () => {
           cssListeners.delete(handler);
+        };
+      },
+      async onOmarchyThemeChanged(handler) {
+        omarchyListeners.add(handler);
+        return () => {
+          omarchyListeners.delete(handler);
         };
       },
     },

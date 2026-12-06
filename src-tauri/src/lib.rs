@@ -1,5 +1,6 @@
 pub mod config;
 pub mod files;
+pub mod omarchy;
 pub mod paths;
 pub mod recovery;
 
@@ -20,6 +21,13 @@ pub fn run() {
             let watcher = config::start_config_watcher(app.handle().clone(), paths, last_valid)
                 .map_err(std::io::Error::other)?;
             app.manage(watcher);
+            if let Some(omarchy_dir) = omarchy::resolve_omarchy_state_dir() {
+                if let Ok(omarchy_watcher) =
+                    omarchy::start_omarchy_theme_watcher(app.handle().clone(), omarchy_dir)
+                {
+                    app.manage(omarchy_watcher);
+                }
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -28,6 +36,7 @@ pub fn run() {
             files::write_file,
             config::load_config,
             config::load_user_css,
+            omarchy::load_omarchy_theme,
             recovery::save_recovery,
             recovery::load_recovery,
             recovery::clear_recovery,

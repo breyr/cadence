@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { confirm, open, save } from '@tauri-apps/plugin-dialog';
-import { DEFAULT_APP_CONFIG, type ConfigLoadResult } from '../config/types';
+import { DEFAULT_APP_CONFIG, type ConfigLoadResult, type OmarchyTheme } from '../config/types';
 
 export interface RecoverySnapshot {
   file_path: string | null;
@@ -20,6 +20,7 @@ export interface CadenceBridge {
   writeFile: (path: string, content: string) => Promise<void>;
   loadConfig: () => Promise<ConfigLoadResult>;
   loadUserCss: () => Promise<string>;
+  loadOmarchyTheme: () => Promise<OmarchyTheme | null>;
   saveRecovery: (filePath: string | null, content: string) => Promise<void>;
   loadRecovery: () => Promise<RecoverySnapshot | null>;
   clearRecovery: () => Promise<void>;
@@ -30,6 +31,7 @@ export interface CadenceBridge {
   confirmDiscard: (message: string) => Promise<boolean>;
   onConfigChanged: (handler: (result: ConfigLoadResult) => void) => Promise<() => void>;
   onUserCssChanged: (handler: (css: string) => void) => Promise<() => void>;
+  onOmarchyThemeChanged: (handler: (theme: OmarchyTheme | null) => void) => Promise<() => void>;
 }
 
 function isTauriRuntime(): boolean {
@@ -58,6 +60,10 @@ export const tauriBridge: CadenceBridge = {
   async loadUserCss() {
     if (!isTauriRuntime()) return '';
     return invoke<string>('load_user_css');
+  },
+  async loadOmarchyTheme() {
+    if (!isTauriRuntime()) return null;
+    return invoke<OmarchyTheme | null>('load_omarchy_theme');
   },
   async saveRecovery(filePath, content) {
     if (!isTauriRuntime()) return;
@@ -110,6 +116,12 @@ export const tauriBridge: CadenceBridge = {
   async onUserCssChanged(handler) {
     if (!isTauriRuntime()) return () => {};
     return listen<string>('user-css-changed', (event) => {
+      handler(event.payload);
+    });
+  },
+  async onOmarchyThemeChanged(handler) {
+    if (!isTauriRuntime()) return () => {};
+    return listen<OmarchyTheme | null>('omarchy-theme-changed', (event) => {
       handler(event.payload);
     });
   },

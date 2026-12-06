@@ -138,4 +138,48 @@ describe('App integration', () => {
 
     expect(document.getElementById('cadence-user-theme')?.textContent).toContain('letter-spacing: 0.01em');
   });
+
+  it('applies the current Omarchy theme on load and live-updates when Omarchy theme changes', async () => {
+    const fake = createFakeBridge({
+      omarchyTheme: {
+        mode: 'dark',
+        background: '#1a1b26',
+        dark_background: '#13141c',
+        lighter_background: '#24283b',
+        foreground: '#a9b1d6',
+        bright_foreground: '#c0caf5',
+        dark_foreground: '#565f89',
+        muted: '#414868',
+        accent: '#7aa2f7',
+        selection: '#292e42',
+      },
+    });
+
+    render(<App bridge={fake.bridge} />);
+    await screen.findByText('Untitled');
+
+    expect(document.documentElement.style.getPropertyValue('--cadence-bg')).toBe('#1a1b26');
+    expect(document.documentElement.style.getPropertyValue('--cadence-fg')).toBe('#c0caf5');
+    expect(document.documentElement.style.getPropertyValue('--cadence-accent')).toBe('#7aa2f7');
+
+    act(() => {
+      fake.emitOmarchyThemeChanged({
+        mode: 'light',
+        background: '#f5f2eb',
+        dark_background: '#ebe6da',
+        lighter_background: '#ffffff',
+        foreground: '#2b2a27',
+        bright_foreground: '#1c1b18',
+        dark_foreground: '#7c786e',
+        muted: '#c8c3b8',
+        accent: '#b45309',
+        selection: '#e5dec9',
+      });
+    });
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    expect(document.documentElement.style.getPropertyValue('--cadence-bg')).toBe('#f5f2eb');
+    expect(document.documentElement.style.getPropertyValue('--cadence-fg')).toBe('#1c1b18');
+    expect(document.documentElement.style.getPropertyValue('--cadence-accent')).toBe('#b45309');
+  });
 });

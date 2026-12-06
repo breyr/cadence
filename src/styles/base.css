@@ -27,21 +27,31 @@ body,
 }
 
 .cadence-workspace {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
   overflow: hidden;
 }
 
-/* Whisper-quiet collapsible ToC sidenav on the same canvas */
+/* Seamless, borderless line-based ToC rail floating on the same canvas */
 .cadence-toc {
-  width: var(--cadence-toc-width);
-  flex-shrink: 0;
-  border-right: 1px solid var(--cadence-border);
-  background: var(--cadence-bg);
+  position: absolute;
+  left: 18px;
+  top: 64px;
+  bottom: 48px;
+  z-index: 10;
+  background: transparent;
+  border: none;
   overflow-y: auto;
-  padding: 48px 12px 24px;
+  overflow-x: visible;
+  pointer-events: none;
   transition: opacity 220ms ease;
+  scrollbar-width: none;
+}
+
+.cadence-toc::-webkit-scrollbar {
+  display: none;
 }
 
 .cadence-toc[data-dimmed='true'] {
@@ -54,44 +64,103 @@ body,
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.cadence-toc-item {
+  position: relative;
+  display: flex;
+  align-items: center;
 }
 
 .cadence-toc-button {
-  width: 100%;
-  text-align: left;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 16px;
   border: none;
   background: transparent;
   color: var(--cadence-fg-muted);
   font: inherit;
   font-size: 12px;
-  line-height: 1.6;
-  padding: 3px 6px;
+  padding: 0;
   cursor: pointer;
+}
+
+.cadence-toc-line {
+  display: block;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--cadence-fg-muted);
+  opacity: 0.55;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+.cadence-toc-button[data-level='1'] .cadence-toc-line {
+  width: 26px;
+}
+
+.cadence-toc-button[data-level='2'] .cadence-toc-line {
+  width: 20px;
+}
+
+.cadence-toc-button[data-level='3'] .cadence-toc-line {
+  width: 15px;
+}
+
+.cadence-toc-button[data-level='4'] .cadence-toc-line {
+  width: 12px;
+}
+
+.cadence-toc-button[data-level='5'] .cadence-toc-line {
+  width: 9px;
+}
+
+.cadence-toc-button[data-level='6'] .cadence-toc-line {
+  width: 7px;
+}
+
+.cadence-toc-label {
+  max-width: 180px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: color 120ms ease;
-}
-
-.cadence-toc-button:hover {
+  opacity: 0;
+  transform: translateX(-4px);
+  pointer-events: none;
   color: var(--cadence-fg);
+  background: var(--cadence-bg);
+  padding: 1px 6px 1px 2px;
+  transition: opacity 140ms ease, transform 140ms ease;
 }
 
-.cadence-toc-button[aria-current='location'] {
-  color: var(--cadence-fg);
+.cadence-toc-button:hover .cadence-toc-line,
+.cadence-toc-button:focus-visible .cadence-toc-line,
+.cadence-toc-button[aria-current='location'] .cadence-toc-line {
+  background: var(--cadence-fg);
+  opacity: 1;
 }
 
-.cadence-toc-button[data-empty='true'] {
+.cadence-toc-button:hover .cadence-toc-label,
+.cadence-toc-button:focus-visible .cadence-toc-label {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.cadence-toc-button[data-empty='true'] .cadence-toc-label {
   font-style: italic;
-  opacity: 0.55;
+  color: var(--cadence-fg-muted);
 }
 
 .cadence-toc-empty {
   margin: 0;
-  padding: 4px 6px;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--cadence-fg-muted);
+  opacity: 0.45;
+  pointer-events: auto;
 }
 
 /* Centered Omawrite-style writing canvas */
@@ -255,13 +324,8 @@ body,
   gap: 8px;
 }
 
-.cadence-canvas .ProseMirror p.is-editor-empty:first-child::before {
-  content: attr(data-placeholder);
-  float: left;
-  color: var(--cadence-fg-muted);
-  opacity: 0.45;
-  pointer-events: none;
-  height: 0;
+.cadence-canvas .ProseMirror ::selection {
+  background: var(--cadence-selection, var(--cadence-accent-soft));
 }
 
 /* Seamless, borderless Omawrite footer */

@@ -1,6 +1,19 @@
 import { DEFAULT_KEYBINDINGS, type KeybindingsMap } from './keybindings';
 
-export type ThemePreset = 'system' | 'light' | 'dark' | 'sepia';
+export type ThemePreset = 'omarchy' | 'system' | 'light' | 'dark' | 'sepia';
+
+export interface OmarchyTheme {
+  mode: string | null;
+  background: string | null;
+  dark_background: string | null;
+  lighter_background: string | null;
+  foreground: string | null;
+  bright_foreground: string | null;
+  dark_foreground: string | null;
+  muted: string | null;
+  accent: string | null;
+  selection: string | null;
+}
 
 export interface ThemeConfig {
   preset: ThemePreset;
@@ -50,7 +63,7 @@ export interface ConfigLoadResult {
 
 export const DEFAULT_APP_CONFIG: AppConfig = {
   theme: {
-    preset: 'dark',
+    preset: 'omarchy',
   },
   typography: {
     font_family: "'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace",

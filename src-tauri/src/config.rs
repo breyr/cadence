@@ -17,8 +17,8 @@ pub const DEFAULT_CONFIG_TOML: &str = r#"# Cadence configuration
 # Changes reload live without restarting the app.
 
 [theme]
-# "system" | "light" | "dark" | "sepia"
-preset = "dark"
+# "omarchy" | "system" | "light" | "dark" | "sepia"
+preset = "omarchy"
 
 [typography]
 font_family = "'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace"
@@ -81,7 +81,7 @@ pub struct ThemeConfig {
 impl Default for ThemeConfig {
     fn default() -> Self {
         Self {
-            preset: "dark".to_string(),
+            preset: "omarchy".to_string(),
         }
     }
 }
@@ -430,7 +430,7 @@ mod tests {
     fn default_config_matches_spec_and_default_toml_parses_identically() {
         let defaults = AppConfig::default();
 
-        assert_eq!(defaults.theme.preset, "dark");
+        assert_eq!(defaults.theme.preset, "omarchy");
         assert_eq!(
             defaults.typography.font_family,
             "'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace"

@@ -33,7 +33,7 @@ export function createBaseExtensions(options: BaseExtensionsOptions = {}): AnyEx
       autolink: true,
     }),
     Placeholder.configure({
-      placeholder: options.placeholder ?? 'Start writing...',
+      placeholder: options.placeholder ?? '',
     }),
   ];
 }

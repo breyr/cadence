@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { HeadingItem } from './extractHeadings';
 
 /**
- * Props for the collapsible Table of Contents sidebar.
+ * Props for the minimal line-based Table of Contents overlay.
  */
 export interface TocSidebarProps {
   /** Controls whether the sidebar is mounted and visible. */
@@ -57,6 +57,7 @@ function TocSidebarContent({
               const trimmedText = heading.text.trim();
               const isEmpty = trimmedText.length === 0;
               const isActive = heading.id === activeHeadingId;
+              const labelText = isEmpty ? UNTITLED_HEADING_LABEL : trimmedText;
 
               return (
                 <li key={heading.id} className="cadence-toc-item">
@@ -66,10 +67,11 @@ function TocSidebarContent({
                     data-level={heading.level}
                     data-empty={isEmpty ? 'true' : undefined}
                     aria-current={isActive ? 'location' : undefined}
-                    style={{ paddingLeft: `${(heading.level - 1) * 12 + 8}px` }}
+                    style={{ paddingLeft: `${(heading.level - 1) * 8}px` }}
                     onClick={() => onSelectHeading(heading)}
                   >
-                    {isEmpty ? UNTITLED_HEADING_LABEL : trimmedText}
+                    <span className="cadence-toc-line" aria-hidden="true" />
+                    <span className="cadence-toc-label">{labelText}</span>
                   </button>
                 </li>
               );
@@ -82,8 +84,8 @@ function TocSidebarContent({
 }
 
 /**
- * Collapsible Table of Contents sidenav displaying nested H1-H6 headings,
- * active section tracking, jump-to-section buttons, and optional dim-while-typing.
+ * Seamless, borderless Table of Contents rail rendered as indented horizontal
+ * lines matching the heading hierarchy; hovering a line reveals its truncated text.
  */
 export function TocSidebar({
   isOpen,
