@@ -47,7 +47,7 @@ describe('headingFlow', () => {
     expect(pressKey(editor, { key: '0', ctrlKey: true })).toBe(true);
     expect(getActiveBlockStyle(editor)).toBe('paragraph');
 
-    expect(pressKey(editor, { key: '.', ctrlKey: true, shiftKey: true })).toBe(true);
+    expect(pressKey(editor, { key: 'B', ctrlKey: true, shiftKey: true })).toBe(true);
     expect(getActiveBlockStyle(editor)).toBe('blockquote');
 
     expect(applyBlockStyle(editor, 'paragraph')).toBe(true);

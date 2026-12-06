@@ -148,7 +148,7 @@ const SHORT_LABELS: Record<FooterBlockStyle, string> = {
 
 const DEFAULT_SHORTCUT_HINTS: StyleShortcutHints = {
   paragraph: 'Mod+0',
-  blockquote: 'Mod+Shift+.',
+  blockquote: 'Mod+Shift+B',
   h1: 'Mod+1',
   h2: 'Mod+2',
   h3: 'Mod+3',

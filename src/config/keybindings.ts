@@ -62,7 +62,7 @@ export const DEFAULT_KEYBINDINGS: KeybindingsMap = {
   heading_5: 'Mod+5',
   heading_6: 'Mod+6',
   paragraph: 'Mod+0',
-  blockquote: 'Mod+Shift+.',
+  blockquote: 'Mod+Shift+B',
   heading_size_up: 'Mod+]',
   heading_size_down: 'Mod+[',
   toggle_toc: 'Mod+\\',
