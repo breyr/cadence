@@ -1,54 +1,51 @@
 :root,
-:root[data-theme='light'] {
-  --cadence-bg: #fafaf9;
-  --cadence-surface: #f4f4f2;
-  --cadence-fg: #1c1917;
-  --cadence-fg-muted: #78716c;
-  --cadence-border: #e7e5e4;
-  --cadence-accent: #2563eb;
-  --cadence-accent-soft: rgba(37, 99, 235, 0.1);
-  --cadence-code-bg: #f1f0ec;
-  --cadence-unsaved-bg: rgba(217, 119, 6, 0.14);
-  --cadence-unsaved-fg: #b45309;
+:root[data-theme='dark'] {
+  --cadence-bg: #1a1b26;
+  --cadence-surface: #1a1b26;
+  --cadence-popover: #16161e;
+  --cadence-fg: #c0caf5;
+  --cadence-fg-muted: #565f89;
+  --cadence-border: rgba(192, 202, 245, 0.08);
+  --cadence-accent: #7aa2f7;
+  --cadence-accent-soft: rgba(122, 162, 247, 0.1);
+  --cadence-code-bg: rgba(192, 202, 245, 0.05);
 }
 
-:root[data-theme='dark'] {
-  --cadence-bg: #111214;
-  --cadence-surface: #17191c;
-  --cadence-fg: #e7e5e4;
-  --cadence-fg-muted: #8a8f98;
-  --cadence-border: #25282e;
-  --cadence-accent: #7aa2f7;
-  --cadence-accent-soft: rgba(122, 162, 247, 0.14);
-  --cadence-code-bg: #1b1e23;
-  --cadence-unsaved-bg: rgba(245, 158, 11, 0.16);
-  --cadence-unsaved-fg: #fbbf24;
+:root[data-theme='light'] {
+  --cadence-bg: #f8f8f6;
+  --cadence-surface: #f8f8f6;
+  --cadence-popover: #f1f1ee;
+  --cadence-fg: #1f2328;
+  --cadence-fg-muted: #8b949e;
+  --cadence-border: rgba(31, 35, 40, 0.08);
+  --cadence-accent: #2563eb;
+  --cadence-accent-soft: rgba(37, 99, 235, 0.08);
+  --cadence-code-bg: rgba(31, 35, 40, 0.04);
 }
 
 :root[data-theme='sepia'] {
-  --cadence-bg: #f6f1e6;
-  --cadence-surface: #efe8d8;
+  --cadence-bg: #f4efe4;
+  --cadence-surface: #f4efe4;
+  --cadence-popover: #ece5d5;
   --cadence-fg: #3b3226;
-  --cadence-fg-muted: #7f7260;
-  --cadence-border: #dfd5c0;
-  --cadence-accent: #9a5b25;
-  --cadence-accent-soft: rgba(154, 91, 37, 0.12);
-  --cadence-code-bg: #ebe3d0;
-  --cadence-unsaved-bg: rgba(180, 83, 9, 0.14);
-  --cadence-unsaved-fg: #9a3412;
+  --cadence-fg-muted: #938672;
+  --cadence-border: rgba(59, 50, 38, 0.1);
+  --cadence-accent: #8c5222;
+  --cadence-accent-soft: rgba(140, 82, 34, 0.09);
+  --cadence-code-bg: rgba(59, 50, 38, 0.05);
 }
 
 :root {
-  --cadence-font: Inter, system-ui, sans-serif;
-  --cadence-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --cadence-font: 'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace;
+  --cadence-font-mono: 'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace;
   --cadence-font-size: 17px;
-  --cadence-line-height: 1.7;
-  --cadence-column-width: 720px;
-  --cadence-h1-scale: 2;
-  --cadence-h2-scale: 1.6;
-  --cadence-h3-scale: 1.35;
-  --cadence-h4-scale: 1.15;
-  --cadence-h5-scale: 1.05;
-  --cadence-h6-scale: 0.95;
-  --cadence-toc-width: 240px;
+  --cadence-line-height: 1.85;
+  --cadence-column-width: 640px;
+  --cadence-h1-scale: 1.75;
+  --cadence-h2-scale: 1.45;
+  --cadence-h3-scale: 1.25;
+  --cadence-h4-scale: 1.12;
+  --cadence-h5-scale: 1.04;
+  --cadence-h6-scale: 0.96;
+  --cadence-toc-width: 220px;
 }

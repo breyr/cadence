@@ -21,7 +21,7 @@ describe('App integration', () => {
     expect(screen.getByRole('complementary', { name: /table of contents/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Morning Notes' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next Steps' })).toBeInTheDocument();
-    expect(screen.getByText('10 words')).toBeInTheDocument();
+    expect(screen.getByText('10 Words')).toBeInTheDocument();
     expect(screen.queryByText('Unsaved')).not.toBeInTheDocument();
   });
 

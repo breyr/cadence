@@ -1,4 +1,4 @@
-import { FolderOpen, PanelLeft, Save, Type } from 'lucide-react';
+import { Folder, PanelLeft, Save } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { formatWordCount } from './wordCount';
 
@@ -125,11 +125,10 @@ export function Footer({
         <button
           type="button"
           className="cadence-footer-btn"
-          aria-label="Toggle table of contents"
-          aria-pressed={tocOpen}
-          onClick={onToggleToc}
+          aria-label="Save file"
+          onClick={onSaveFile}
         >
-          <PanelLeft size={15} strokeWidth={1.75} aria-hidden="true" />
+          <Save size={14} strokeWidth={1.5} aria-hidden="true" />
         </button>
 
         <button
@@ -138,16 +137,7 @@ export function Footer({
           aria-label="Open file"
           onClick={onOpenFile}
         >
-          <FolderOpen size={15} strokeWidth={1.75} aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          className="cadence-footer-btn"
-          aria-label="Save file"
-          onClick={onSaveFile}
-        >
-          <Save size={15} strokeWidth={1.75} aria-hidden="true" />
+          <Folder size={14} strokeWidth={1.5} aria-hidden="true" />
         </button>
 
         <div className="cadence-footer-style-picker" ref={pickerRef}>
@@ -160,8 +150,8 @@ export function Footer({
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
           >
-            <Type size={14} strokeWidth={1.75} aria-hidden="true" />
-            <span>{SHORT_LABELS[activeStyle]}</span>
+            <span aria-hidden="true">A</span>
+            <span className="cadence-footer-style-label">{SHORT_LABELS[activeStyle]}</span>
           </button>
 
           {menuOpen && (
@@ -182,6 +172,20 @@ export function Footer({
             </div>
           )}
         </div>
+
+        <button
+          type="button"
+          className="cadence-footer-btn"
+          aria-label="Toggle table of contents"
+          aria-pressed={tocOpen}
+          onClick={onToggleToc}
+        >
+          <PanelLeft size={14} strokeWidth={1.5} aria-hidden="true" />
+        </button>
+
+        {fileName && <span className="cadence-footer-filename">{fileName}</span>}
+        {!fileName && !isDirty && <span className="cadence-footer-filename">Untitled</span>}
+        {isDirty && <span className="cadence-footer-dirty">Unsaved</span>}
       </div>
 
       {statusMessage && (
@@ -191,8 +195,6 @@ export function Footer({
       )}
 
       <div className="cadence-footer-right">
-        <span className="cadence-footer-filename">{fileName ?? 'Untitled'}</span>
-        {isDirty && <span className="cadence-footer-dirty">Unsaved</span>}
         <span className="cadence-footer-wordcount">{formatWordCount(wordCount)}</span>
       </div>
     </footer>

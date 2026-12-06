@@ -30,10 +30,10 @@ describe('countWords', () => {
 
 describe('formatWordCount', () => {
   it.each([
-    [0, '0 words'],
-    [1, '1 word'],
-    [2, '2 words'],
-    [412, '412 words'],
+    [0, '0 Words'],
+    [1, '1 Word'],
+    [2, '2 Words'],
+    [412, '412 Words'],
   ])('formats %i as "%s"', (count, expected) => {
     expect(formatWordCount(count)).toBe(expected);
   });

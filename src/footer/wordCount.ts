@@ -13,5 +13,5 @@ export function countWords(text: string): number {
  * Formats a word count for display in the footer (e.g. "0 words", "1 word", "412 words").
  */
 export function formatWordCount(count: number): string {
-  return count === 1 ? '1 word' : `${count} words`;
+  return count === 1 ? '1 Word' : `${count} Words`;
 }

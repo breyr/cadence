@@ -18,26 +18,26 @@ pub const DEFAULT_CONFIG_TOML: &str = r#"# Cadence configuration
 
 [theme]
 # "system" | "light" | "dark" | "sepia"
-preset = "system"
+preset = "dark"
 
 [typography]
-font_family = "Inter, system-ui, sans-serif"
-mono_font_family = "JetBrains Mono, ui-monospace, monospace"
+font_family = "'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace"
+mono_font_family = "'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace"
 base_size_px = 17
-line_height = 1.7
-column_width_px = 720
+line_height = 1.85
+column_width_px = 640
 
 [typography.heading_scales]
-h1 = 2.0
-h2 = 1.6
-h3 = 1.35
-h4 = 1.15
-h5 = 1.05
-h6 = 0.95
+h1 = 1.75
+h2 = 1.45
+h3 = 1.25
+h4 = 1.12
+h5 = 1.04
+h6 = 0.96
 
 [toc]
 dim_while_typing = true
-width_px = 240
+width_px = 220
 
 [editor]
 auto_save = false
@@ -81,7 +81,7 @@ pub struct ThemeConfig {
 impl Default for ThemeConfig {
     fn default() -> Self {
         Self {
-            preset: "system".to_string(),
+            preset: "dark".to_string(),
         }
     }
 }
@@ -100,11 +100,11 @@ pub struct TypographyConfig {
 impl Default for TypographyConfig {
     fn default() -> Self {
         Self {
-            font_family: "Inter, system-ui, sans-serif".to_string(),
-            mono_font_family: "JetBrains Mono, ui-monospace, monospace".to_string(),
+            font_family: "'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace".to_string(),
+            mono_font_family: "'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace".to_string(),
             base_size_px: 17,
-            line_height: 1.7,
-            column_width_px: 720,
+            line_height: 1.85,
+            column_width_px: 640,
             heading_scales: HeadingScalesConfig::default(),
         }
     }
@@ -124,12 +124,12 @@ pub struct HeadingScalesConfig {
 impl Default for HeadingScalesConfig {
     fn default() -> Self {
         Self {
-            h1: 2.0,
-            h2: 1.6,
-            h3: 1.35,
-            h4: 1.15,
-            h5: 1.05,
-            h6: 0.95,
+            h1: 1.75,
+            h2: 1.45,
+            h3: 1.25,
+            h4: 1.12,
+            h5: 1.04,
+            h6: 0.96,
         }
     }
 }
@@ -145,7 +145,7 @@ impl Default for TocConfig {
     fn default() -> Self {
         Self {
             dim_while_typing: true,
-            width_px: 240,
+            width_px: 220,
         }
     }
 }
@@ -430,26 +430,26 @@ mod tests {
     fn default_config_matches_spec_and_default_toml_parses_identically() {
         let defaults = AppConfig::default();
 
-        assert_eq!(defaults.theme.preset, "system");
+        assert_eq!(defaults.theme.preset, "dark");
         assert_eq!(
             defaults.typography.font_family,
-            "Inter, system-ui, sans-serif"
+            "'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace"
         );
         assert_eq!(
             defaults.typography.mono_font_family,
-            "JetBrains Mono, ui-monospace, monospace"
+            "'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace"
         );
         assert_eq!(defaults.typography.base_size_px, 17);
-        assert_eq!(defaults.typography.line_height, 1.7);
-        assert_eq!(defaults.typography.column_width_px, 720);
-        assert_eq!(defaults.typography.heading_scales.h1, 2.0);
-        assert_eq!(defaults.typography.heading_scales.h2, 1.6);
-        assert_eq!(defaults.typography.heading_scales.h3, 1.35);
-        assert_eq!(defaults.typography.heading_scales.h4, 1.15);
-        assert_eq!(defaults.typography.heading_scales.h5, 1.05);
-        assert_eq!(defaults.typography.heading_scales.h6, 0.95);
+        assert_eq!(defaults.typography.line_height, 1.85);
+        assert_eq!(defaults.typography.column_width_px, 640);
+        assert_eq!(defaults.typography.heading_scales.h1, 1.75);
+        assert_eq!(defaults.typography.heading_scales.h2, 1.45);
+        assert_eq!(defaults.typography.heading_scales.h3, 1.25);
+        assert_eq!(defaults.typography.heading_scales.h4, 1.12);
+        assert_eq!(defaults.typography.heading_scales.h5, 1.04);
+        assert_eq!(defaults.typography.heading_scales.h6, 0.96);
         assert!(defaults.toc.dim_while_typing);
-        assert_eq!(defaults.toc.width_px, 240);
+        assert_eq!(defaults.toc.width_px, 220);
         assert!(!defaults.editor.auto_save);
         assert_eq!(defaults.editor.recovery_debounce_ms, 1000);
         assert!(defaults.editor.spellcheck);
@@ -521,7 +521,7 @@ toggle_toc = "Mod+B"
             AppConfig::default().typography.font_family
         );
         assert_eq!(result.config.typography.heading_scales.h1, 2.4);
-        assert_eq!(result.config.typography.heading_scales.h2, 1.6);
+        assert_eq!(result.config.typography.heading_scales.h2, 1.45);
         assert_eq!(result.config.toc, TocConfig::default());
         assert_eq!(result.config.editor, EditorConfig::default());
         assert_eq!(result.config.keybindings.toggle_toc, "Mod+B");

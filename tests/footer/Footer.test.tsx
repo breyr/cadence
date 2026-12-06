@@ -151,22 +151,27 @@ describe('Footer', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
-  it('displays filename or Untitled, Unsaved tag when dirty, and formatted word count', () => {
+  it('displays Unsaved when untitled and dirty, Untitled when clean, filename when saved, and formatted word count', () => {
     const { props, rerender } = renderFooter({
       fileName: null,
       isDirty: true,
       wordCount: 1,
     });
 
-    expect(screen.getByText('Untitled')).toBeInTheDocument();
+    expect(screen.queryByText('Untitled')).not.toBeInTheDocument();
     expect(screen.getByText('Unsaved')).toBeInTheDocument();
-    expect(screen.getByText('1 word')).toBeInTheDocument();
+    expect(screen.getByText('1 Word')).toBeInTheDocument();
+
+    rerender(<Footer {...props} fileName={null} isDirty={false} wordCount={0} />);
+    expect(screen.getByText('Untitled')).toBeInTheDocument();
+    expect(screen.queryByText('Unsaved')).not.toBeInTheDocument();
+    expect(screen.getByText('0 Words')).toBeInTheDocument();
 
     rerender(<Footer {...props} fileName="essay.md" isDirty={false} wordCount={412} />);
 
     expect(screen.getByText('essay.md')).toBeInTheDocument();
     expect(screen.queryByText('Unsaved')).not.toBeInTheDocument();
-    expect(screen.getByText('412 words')).toBeInTheDocument();
+    expect(screen.getByText('412 Words')).toBeInTheDocument();
   });
 
   it('renders transient statusMessage in a status region only when present', () => {

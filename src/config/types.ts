@@ -50,26 +50,26 @@ export interface ConfigLoadResult {
 
 export const DEFAULT_APP_CONFIG: AppConfig = {
   theme: {
-    preset: 'system',
+    preset: 'dark',
   },
   typography: {
-    font_family: 'Inter, system-ui, sans-serif',
-    mono_font_family: 'JetBrains Mono, ui-monospace, monospace',
+    font_family: "'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace",
+    mono_font_family: "'iA Writer Mono S', 'JetBrainsMono Nerd Font', 'JetBrains Mono', ui-monospace, monospace",
     base_size_px: 17,
-    line_height: 1.7,
-    column_width_px: 720,
+    line_height: 1.85,
+    column_width_px: 640,
     heading_scales: {
-      h1: 2.0,
-      h2: 1.6,
-      h3: 1.35,
-      h4: 1.15,
-      h5: 1.05,
-      h6: 0.95,
+      h1: 1.75,
+      h2: 1.45,
+      h3: 1.25,
+      h4: 1.12,
+      h5: 1.04,
+      h6: 0.96,
     },
   },
   toc: {
     dim_while_typing: true,
-    width_px: 240,
+    width_px: 220,
   },
   editor: {
     auto_save: false,
