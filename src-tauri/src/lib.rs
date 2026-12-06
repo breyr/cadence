@@ -1,3 +1,7 @@
+pub mod files;
+pub mod paths;
+pub mod recovery;
+
 pub fn app_name() -> &'static str {
     "cadence"
 }
@@ -6,6 +10,16 @@ pub fn app_name() -> &'static str {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            files::get_initial_file,
+            files::read_file,
+            files::write_file,
+            recovery::save_recovery,
+            recovery::load_recovery,
+            recovery::clear_recovery,
+            recovery::load_ui_state,
+            recovery::save_ui_state,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Cadence");
 }
