@@ -1,4 +1,4 @@
-import { Folder, PanelLeft, Save } from 'lucide-react';
+import { AlignLeft, Folder, Save } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { formatWordCount } from './wordCount';
 
@@ -122,66 +122,73 @@ export function Footer({
   return (
     <footer className="cadence-footer">
       <div className="cadence-footer-left">
-        <button
-          type="button"
-          className="cadence-footer-btn"
-          aria-label="Save file"
-          onClick={onSaveFile}
-        >
-          <Save size={14} strokeWidth={1.5} aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          className="cadence-footer-btn"
-          aria-label="Open file"
-          onClick={onOpenFile}
-        >
-          <Folder size={14} strokeWidth={1.5} aria-hidden="true" />
-        </button>
-
-        <div className="cadence-footer-style-picker" ref={pickerRef}>
+        <div className="cadence-footer-actions">
           <button
-            ref={triggerRef}
             type="button"
-            className="cadence-footer-btn cadence-footer-style-trigger"
-            aria-label="Text style"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
+            className="cadence-footer-btn"
+            aria-label="Toggle table of contents"
+            aria-pressed={tocOpen}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={onToggleToc}
           >
-            <span aria-hidden="true">A</span>
-            <span className="cadence-footer-style-label">{SHORT_LABELS[activeStyle]}</span>
+            <AlignLeft size={17} strokeWidth={1.5} aria-hidden="true" />
           </button>
 
-          {menuOpen && (
-            <div className="cadence-footer-style-menu" role="menu" aria-label="Text style options">
-              {STYLE_OPTIONS.map((option) => (
-                <button
-                  key={option.style}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={option.style === activeStyle}
-                  className="cadence-footer-style-option"
-                  onClick={() => handleSelectStyle(option.style)}
-                >
-                  <span>{option.menuLabel}</span>
-                  <kbd className="cadence-footer-style-shortcut">{resolvedHints[option.style]}</kbd>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+          <button
+            type="button"
+            className="cadence-footer-btn"
+            aria-label="Save file"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={onSaveFile}
+          >
+            <Save size={17} strokeWidth={1.5} aria-hidden="true" />
+          </button>
 
-        <button
-          type="button"
-          className="cadence-footer-btn"
-          aria-label="Toggle table of contents"
-          aria-pressed={tocOpen}
-          onClick={onToggleToc}
-        >
-          <PanelLeft size={14} strokeWidth={1.5} aria-hidden="true" />
-        </button>
+          <button
+            type="button"
+            className="cadence-footer-btn"
+            aria-label="Open file"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={onOpenFile}
+          >
+            <Folder size={17} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+
+          <div className="cadence-footer-style-picker" ref={pickerRef}>
+            <button
+              ref={triggerRef}
+              type="button"
+              className="cadence-footer-btn cadence-footer-style-trigger"
+              aria-label="Text style"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <span className="cadence-footer-style-glyph" aria-hidden="true">A</span>
+              <span className="cadence-footer-style-label">{SHORT_LABELS[activeStyle]}</span>
+            </button>
+
+            {menuOpen && (
+              <div className="cadence-footer-style-menu" role="menu" aria-label="Text style options">
+                {STYLE_OPTIONS.map((option) => (
+                  <button
+                    key={option.style}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={option.style === activeStyle}
+                    className="cadence-footer-style-option"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => handleSelectStyle(option.style)}
+                  >
+                    <span>{option.menuLabel}</span>
+                    <kbd className="cadence-footer-style-shortcut">{resolvedHints[option.style]}</kbd>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
 
         {fileName && <span className="cadence-footer-filename">{fileName}</span>}
         {!fileName && !isDirty && <span className="cadence-footer-filename">Untitled</span>}

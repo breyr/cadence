@@ -59,6 +59,7 @@ export function CadenceEditor({
   const editor = useEditor({
     extensions,
     content: markdownToJson(initialMarkdownRef.current),
+    autofocus: 'start',
     editorProps: {
       attributes: {
         role: 'textbox',
@@ -89,6 +90,7 @@ export function CadenceEditor({
     if (prevDocumentKeyRef.current !== documentKey) {
       prevDocumentKeyRef.current = documentKey;
       editor.commands.setContent(markdownToJson(markdown), false);
+      editor.commands.focus('start');
     }
   }, [editor, documentKey, markdown]);
 

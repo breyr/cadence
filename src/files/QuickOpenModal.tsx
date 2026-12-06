@@ -102,7 +102,9 @@ export function QuickOpenModal({
         />
         <div className="cadence-quickopen-list">
           {filtered.length === 0 ? (
-            <p className="cadence-quickopen-empty">No recent files</p>
+            <p className="cadence-quickopen-empty">
+              {query.trim().length > 0 ? 'No matching files' : 'No recent files'}
+            </p>
           ) : (
             filtered.map((filePath, index) => {
               const { name, dir } = splitPath(filePath);
@@ -113,6 +115,7 @@ export function QuickOpenModal({
                   type="button"
                   className="cadence-quickopen-item"
                   data-selected={isSelected ? 'true' : 'false'}
+                  onMouseEnter={() => setSelectedIndex(index)}
                   onClick={() => onSelect(filePath)}
                 >
                   <span className="cadence-quickopen-name">{name}</span>

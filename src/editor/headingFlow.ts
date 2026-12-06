@@ -63,9 +63,9 @@ export function getActiveBlockStyle(editor: Editor): BlockStyle {
  */
 export function applyBlockStyle(editor: Editor, style: BlockStyle): boolean {
   if (style === 'paragraph') {
-    return editor.commands.setParagraph();
+    return editor.chain().focus().setParagraph().run();
   }
-  return editor.commands.setHeading({ level: STYLE_TO_LEVEL[style] });
+  return editor.chain().focus().setHeading({ level: STYLE_TO_LEVEL[style] }).run();
 }
 
 /**

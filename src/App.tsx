@@ -43,8 +43,24 @@ export function App({ bridge = tauriBridge }: AppProps) {
   const [wordCount, setWordCount] = useState<number>(0);
   const [isTyping, setIsTyping] = useState<boolean>(false);
   const [quickOpenVisible, setQuickOpenVisible] = useState<boolean>(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const actionErrorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const runFileAction = useCallback((action: () => Promise<void>, label: string) => {
+    void action().catch((error: unknown) => {
+      const detail = error instanceof Error ? error.message : String(error);
+      console.error(`${label} failed:`, error);
+      setActionError(`${label} failed: ${detail}`);
+      if (actionErrorTimerRef.current) {
+        clearTimeout(actionErrorTimerRef.current);
+      }
+      actionErrorTimerRef.current = setTimeout(() => {
+        setActionError(null);
+      }, 4500);
+    });
+  }, []);
 
   const headingFlowExtension = useMemo(
     () => createHeadingFlowExtension(() => keybindingsRef.current),
@@ -103,6 +119,9 @@ export function App({ bridge = tauriBridge }: AppProps) {
       if (typingTimerRef.current) {
         clearTimeout(typingTimerRef.current);
       }
+      if (actionErrorTimerRef.current) {
+        clearTimeout(actionErrorTimerRef.current);
+      }
     };
   }, []);
 
@@ -111,6 +130,15 @@ export function App({ bridge = tauriBridge }: AppProps) {
       const action = findMatchingAction(event, keybindingsRef.current);
       if (!action) return;
 
+      if (quickOpenVisible) {
+        if (action === 'quick_open') {
+          event.preventDefault();
+          setQuickOpenVisible(false);
+          editorRef.current?.commands.focus();
+        }
+        return;
+      }
+
       switch (action) {
         case 'toggle_toc':
           event.preventDefault();
@@ -118,19 +146,19 @@ export function App({ bridge = tauriBridge }: AppProps) {
           break;
         case 'file_new':
           event.preventDefault();
-          void lifecycle.newFile();
+          runFileAction(lifecycle.newFile, 'New file');
           break;
         case 'file_open':
           event.preventDefault();
-          void lifecycle.openFile();
+          runFileAction(lifecycle.openFile, 'Open file');
           break;
         case 'file_save':
           event.preventDefault();
-          void lifecycle.saveFile();
+          runFileAction(lifecycle.saveFile, 'Save file');
           break;
         case 'file_save_as':
           event.preventDefault();
-          void lifecycle.saveFileAs();
+          runFileAction(lifecycle.saveFileAs, 'Save file');
           break;
         case 'quick_open':
           event.preventDefault();
@@ -143,13 +171,13 @@ export function App({ bridge = tauriBridge }: AppProps) {
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [lifecycle]);
+  }, [lifecycle, quickOpenVisible, runFileAction]);
 
   const handleSelectHeading = useCallback((heading: HeadingItem) => {
     const editor = editorRef.current;
     if (!editor) return;
 
-    editor.chain().focus().setTextSelection(heading.pos + 1).run();
+    editor.chain().setTextSelection(heading.pos + 1).focus(undefined, { scrollIntoView: false }).run();
     setActiveHeadingId(heading.id);
 
     const domAtPos = editor.view.nodeDOM(heading.pos);
@@ -191,7 +219,16 @@ export function App({ bridge = tauriBridge }: AppProps) {
           onSelectHeading={handleSelectHeading}
         />
 
-        <main aria-label="Cadence editor" className="cadence-canvas">
+        <main
+          aria-label="Cadence editor"
+          className="cadence-canvas"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              event.preventDefault();
+              editorRef.current?.commands.focus('end');
+            }
+          }}
+        >
           <CadenceEditor
             markdown={lifecycle.markdown}
             documentKey={lifecycle.documentKey}
@@ -207,15 +244,15 @@ export function App({ bridge = tauriBridge }: AppProps) {
       <Footer
         tocOpen={lifecycle.tocOpen}
         onToggleToc={lifecycle.toggleToc}
-        onOpenFile={() => void lifecycle.openFile()}
-        onSaveFile={() => void lifecycle.saveFile()}
+        onOpenFile={() => runFileAction(lifecycle.openFile, 'Open file')}
+        onSaveFile={() => runFileAction(lifecycle.saveFile, 'Save file')}
         activeStyle={activeStyle}
         onSelectStyle={handleSelectStyle}
         shortcutHints={shortcutHints}
         fileName={lifecycle.fileName}
         isDirty={lifecycle.isDirty}
         wordCount={wordCount}
-        statusMessage={statusMessage}
+        statusMessage={actionError ?? statusMessage}
       />
 
       <QuickOpenModal
@@ -223,9 +260,12 @@ export function App({ bridge = tauriBridge }: AppProps) {
         recentFiles={lifecycle.recentFiles}
         onSelect={(selectedPath) => {
           setQuickOpenVisible(false);
-          void lifecycle.openFilePath(selectedPath);
+          runFileAction(() => lifecycle.openFilePath(selectedPath), 'Open file');
         }}
-        onClose={() => setQuickOpenVisible(false)}
+        onClose={() => {
+          setQuickOpenVisible(false);
+          editorRef.current?.commands.focus();
+        }}
       />
     </div>
   );
