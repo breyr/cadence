@@ -1,6 +1,6 @@
 [package]
 name = "cadence"
-version = "0.1.0"
+version = "0.1.1"
 description = "Distraction-free Markdown writer with live ToC and flow heading shortcuts"
 edition = "2021"
 
