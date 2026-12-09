@@ -208,3 +208,157 @@ describe('App integration', () => {
     expect(screen.getByRole('button', { name: 'Opened File' })).toBeInTheDocument();
   });
 });
+
+describe('closing with unsaved work', () => {
+  const unsavedDraft = {
+    file_path: null,
+    content: 'Words not yet saved',
+    updated_at: 1700000000,
+  };
+
+  async function renderUnsavedDraft() {
+    const fake = createFakeBridge({ recovery: unsavedDraft });
+    render(<App bridge={fake.bridge} />);
+    await screen.findByText('Unsaved');
+    return fake;
+  }
+
+  function requestClose(fake: ReturnType<typeof createFakeBridge>) {
+    let closing!: Promise<boolean>;
+    act(() => {
+      closing = fake.requestClose();
+    });
+    return closing;
+  }
+
+  it('keeps the window open and the recovery snapshot when the prompt is cancelled', async () => {
+    const user = userEvent.setup();
+    const fake = await renderUnsavedDraft();
+
+    const closing = requestClose(fake);
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+    expect(await closing).toBe(false);
+    expect(fake.recovery).toEqual(unsavedDraft);
+  });
+
+  it('closes and drops the recovery snapshot when the changes are discarded', async () => {
+    const user = userEvent.setup();
+    const fake = await renderUnsavedDraft();
+
+    const closing = requestClose(fake);
+    await user.click(await screen.findByRole('button', { name: 'Discard' }));
+
+    expect(await closing).toBe(true);
+    expect(fake.recovery).toBeNull();
+  });
+
+  it('closes a saved document without prompting', async () => {
+    const fake = createFakeBridge({
+      initialFile: '/notes/a.md',
+      files: { '/notes/a.md': 'Saved' },
+    });
+    render(<App bridge={fake.bridge} />);
+    await screen.findByText('a.md');
+
+    expect(await requestClose(fake)).toBe(true);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('files opened by the operating system', () => {
+  const files = { '/notes/from-finder.md': '# From Finder' };
+
+  it('opens a file requested while the app is running', async () => {
+    const fake = createFakeBridge({ files });
+    render(<App bridge={fake.bridge} />);
+    await screen.findByText('Untitled');
+
+    act(() => fake.emitFileOpenRequested('/notes/from-finder.md'));
+
+    expect(await screen.findByText('from-finder.md')).toBeInTheDocument();
+  });
+
+  it('opens a file that was requested before the app started listening', async () => {
+    const fake = createFakeBridge({ files });
+    fake.pendingOpen = '/notes/from-finder.md';
+
+    render(<App bridge={fake.bridge} />);
+
+    expect(await screen.findByText('from-finder.md')).toBeInTheDocument();
+  });
+
+  it('asks before replacing unsaved work, and keeps it when cancelled', async () => {
+    const user = userEvent.setup();
+    const fake = createFakeBridge({
+      files,
+      recovery: { file_path: null, content: 'Words not yet saved', updated_at: 1700000000 },
+    });
+    render(<App bridge={fake.bridge} />);
+    await screen.findByText('Unsaved');
+
+    act(() => fake.emitFileOpenRequested('/notes/from-finder.md'));
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+    expect(screen.getByText('Words not yet saved')).toBeInTheDocument();
+    expect(screen.queryByText('from-finder.md')).not.toBeInTheDocument();
+  });
+});
+
+describe('launching with a file after a crash', () => {
+  const files = { '/notes/other.md': 'Other file', '/notes/draft.md': 'Saved version' };
+  const draft = {
+    file_path: '/notes/draft.md',
+    content: 'Words not yet saved',
+    updated_at: 1700000000,
+  };
+
+  it('shows the recovered draft and keeps it when opening the other file is cancelled', async () => {
+    const user = userEvent.setup();
+    const fake = createFakeBridge({ files, recovery: draft, initialFile: '/notes/other.md' });
+    render(<App bridge={fake.bridge} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+    expect(screen.getByText('Words not yet saved')).toBeInTheDocument();
+    expect(screen.getByText('Unsaved')).toBeInTheDocument();
+    expect(fake.recovery).toEqual(draft);
+  });
+
+  it('opens the requested file once the recovered draft is discarded', async () => {
+    const user = userEvent.setup();
+    const fake = createFakeBridge({ files, recovery: draft, initialFile: '/notes/other.md' });
+    render(<App bridge={fake.bridge} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Discard' }));
+
+    expect(await screen.findByText('other.md')).toBeInTheDocument();
+    expect(fake.recovery).toBeNull();
+  });
+
+  it('restores the draft without prompting when the requested file is the drafted one', async () => {
+    const fake = createFakeBridge({ files, recovery: draft, initialFile: '/notes/draft.md' });
+
+    render(<App bridge={fake.bridge} />);
+
+    expect(await screen.findByText('Words not yet saved')).toBeInTheDocument();
+    expect(screen.getByText('Unsaved')).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('still opens later files after a close request replaces the startup prompt', async () => {
+    const user = userEvent.setup();
+    const fake = createFakeBridge({ files, recovery: draft, initialFile: '/notes/other.md' });
+    render(<App bridge={fake.bridge} />);
+    await screen.findByRole('alertdialog');
+
+    act(() => {
+      void fake.requestClose();
+    });
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    act(() => fake.emitFileOpenRequested('/notes/other.md'));
+    await user.click(await screen.findByRole('button', { name: 'Discard' }));
+
+    expect(await screen.findByText('other.md')).toBeInTheDocument();
+  });
+});

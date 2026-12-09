@@ -82,7 +82,7 @@ interface ParsedShortcut {
   key: string;
 }
 
-function detectIsMac(): boolean {
+export function detectIsMac(): boolean {
   if (typeof navigator === 'undefined') {
     return false;
   }

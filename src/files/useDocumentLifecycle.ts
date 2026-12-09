@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EditorConfig } from '../config/types';
-import type { CadenceBridge, UiState } from './ipcBridge';
+import type { CadenceBridge, RecoverySnapshot, UiState } from './ipcBridge';
 
 function basenameOf(filePath: string | null): string | null {
   if (!filePath) return null;
@@ -15,6 +15,8 @@ function prependRecent(recent: readonly string[], filePath: string): string[] {
 }
 
 export interface DocumentLifecycle {
+  /** True once the startup document has been restored. */
+  isReady: boolean;
   filePath: string | null;
   fileName: string | null;
   markdown: string;
@@ -37,6 +39,7 @@ export function useDocumentLifecycle(
   bridge: CadenceBridge,
   editorConfig: EditorConfig,
 ): DocumentLifecycle {
+  const [isReady, setIsReady] = useState<boolean>(false);
   const [filePath, setFilePath] = useState<string | null>(null);
   const [markdown, setMarkdown] = useState<string>('');
   const [documentKey, setDocumentKey] = useState<number>(0);
@@ -72,6 +75,8 @@ export function useDocumentLifecycle(
         clearTimeout(recoveryTimerRef.current);
         recoveryTimerRef.current = null;
       }
+      filePathRef.current = nextPath;
+      isDirtyRef.current = dirty;
       setFilePath(nextPath);
       setMarkdown(nextContent);
       setIsDirty(dirty);
@@ -80,9 +85,54 @@ export function useDocumentLifecycle(
     [],
   );
 
+  const confirmIfDirty = useCallback(
+    async (message = 'You have unsaved changes. Discard them?'): Promise<boolean> => {
+      if (!isDirtyRef.current) return true;
+      return bridge.confirmDiscard(message);
+    },
+    [bridge],
+  );
+
+  const openFilePath = useCallback(
+    async (targetPath: string) => {
+      if (!(await confirmIfDirty())) return;
+      const content = await bridge.readFile(targetPath);
+      await bridge.clearRecovery();
+      loadDocumentIntoEditor(targetPath, content, false);
+      persistUiState({
+        toc_open: uiStateRef.current.toc_open,
+        recent_files: prependRecent(uiStateRef.current.recent_files, targetPath),
+      });
+    },
+    [bridge, confirmIfDirty, loadDocumentIntoEditor, persistUiState],
+  );
+
   useEffect(() => {
     let active = true;
-    void (async () => {
+
+    const findUnsavedDraft = async (recovery: RecoverySnapshot) => {
+      if (!recovery.file_path) return recovery;
+      try {
+        const diskContent = await bridge.readFile(recovery.file_path);
+        return diskContent === recovery.content ? null : recovery;
+      } catch (error) {
+        console.warn('Keeping the draft of an unreadable file:', recovery.file_path, error);
+        return recovery;
+      }
+    };
+
+    const openIfReadable = async (path: string) => {
+      try {
+        const content = await bridge.readFile(path);
+        if (active) loadDocumentIntoEditor(path, content, false);
+        return true;
+      } catch (error) {
+        console.warn('Unable to read startup file:', path, error);
+        return false;
+      }
+    };
+
+    const restoreStartupDocument = async () => {
       const [uiState, initialFile, recovery] = await Promise.all([
         bridge.loadUiState(),
         bridge.getInitialFile(),
@@ -95,53 +145,36 @@ export function useDocumentLifecycle(
       setRecentFiles(uiState.recent_files);
       setFontFamilyState(uiState.font_family ?? null);
 
-      if (initialFile) {
-        try {
-          const content = await bridge.readFile(initialFile);
-          if (!active) return;
-          loadDocumentIntoEditor(initialFile, content, false);
-          persistUiState({
-            toc_open: uiState.toc_open,
-            recent_files: prependRecent(uiState.recent_files, initialFile),
-          });
-          return;
-        } catch (error) {
-          console.warn('Unable to read initial file:', initialFile, error);
+      const draft = recovery && (await findUnsavedDraft(recovery));
+      if (!active) return;
+      if (draft) {
+        loadDocumentIntoEditor(draft.file_path, draft.content, true);
+        if (initialFile && initialFile !== draft.file_path) {
+          await openFilePath(initialFile);
         }
+        return;
       }
+      if (recovery) await bridge.clearRecovery();
 
-      if (recovery) {
-        if (recovery.file_path) {
-          let diskContent: string | null = null;
-          try {
-            diskContent = await bridge.readFile(recovery.file_path);
-          } catch {
-            diskContent = null;
-          }
-          if (!active) return;
-          if (diskContent === null || diskContent !== recovery.content) {
-            loadDocumentIntoEditor(recovery.file_path, recovery.content, true);
-            return;
-          }
-          await bridge.clearRecovery();
-          loadDocumentIntoEditor(recovery.file_path, diskContent, false);
-          return;
-        }
-        loadDocumentIntoEditor(null, recovery.content, true);
+      if (initialFile && (await openIfReadable(initialFile))) {
+        persistUiState({
+          toc_open: uiState.toc_open,
+          recent_files: prependRecent(uiState.recent_files, initialFile),
+        });
         return;
       }
 
-      const mostRecent = uiState.recent_files[0];
-      if (mostRecent) {
-        try {
-          const content = await bridge.readFile(mostRecent);
-          if (!active) return;
-          loadDocumentIntoEditor(mostRecent, content, false);
-        } catch (error) {
-          console.warn('Unable to read most recent file:', mostRecent, error);
-        }
-      }
-    })();
+      const lastFile = recovery?.file_path ?? uiState.recent_files[0];
+      if (lastFile) await openIfReadable(lastFile);
+    };
+
+    void restoreStartupDocument()
+      .catch((error: unknown) => {
+        console.error('Unable to restore the startup document:', error);
+      })
+      .finally(() => {
+        if (active) setIsReady(true);
+      });
 
     return () => {
       active = false;
@@ -149,7 +182,7 @@ export function useDocumentLifecycle(
         clearTimeout(recoveryTimerRef.current);
       }
     };
-  }, [bridge, loadDocumentIntoEditor, persistUiState]);
+  }, [bridge, loadDocumentIntoEditor, openFilePath, persistUiState]);
 
   const handleEditorChange = useCallback(
     (nextMarkdown: string) => {
@@ -195,30 +228,42 @@ export function useDocumentLifecycle(
     [persistUiState],
   );
 
-  const confirmIfDirty = useCallback(async (): Promise<boolean> => {
+  const confirmClose = useCallback(async (): Promise<boolean> => {
     if (!isDirtyRef.current) return true;
-    return bridge.confirmDiscard('You have unsaved changes. Discard them?');
-  }, [bridge]);
+    if (!(await confirmIfDirty('You have unsaved changes. Close anyway?'))) return false;
+    if (recoveryTimerRef.current) {
+      clearTimeout(recoveryTimerRef.current);
+      recoveryTimerRef.current = null;
+    }
+    try {
+      await bridge.clearRecovery();
+    } catch (error) {
+      console.error('Closing without clearing the recovery snapshot:', error);
+    }
+    return true;
+  }, [bridge, confirmIfDirty]);
+
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | null = null;
+    void bridge.onCloseRequested(confirmClose).then((stop) => {
+      if (active) {
+        unlisten = stop;
+      } else {
+        stop();
+      }
+    });
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [bridge, confirmClose]);
 
   const newFile = useCallback(async () => {
     if (!(await confirmIfDirty())) return;
     await bridge.clearRecovery();
     loadDocumentIntoEditor(null, '', false);
   }, [bridge, confirmIfDirty, loadDocumentIntoEditor]);
-
-  const openFilePath = useCallback(
-    async (targetPath: string) => {
-      if (!(await confirmIfDirty())) return;
-      const content = await bridge.readFile(targetPath);
-      await bridge.clearRecovery();
-      loadDocumentIntoEditor(targetPath, content, false);
-      persistUiState({
-        toc_open: uiStateRef.current.toc_open,
-        recent_files: prependRecent(uiStateRef.current.recent_files, targetPath),
-      });
-    },
-    [bridge, confirmIfDirty, loadDocumentIntoEditor, persistUiState],
-  );
 
   const openFile = useCallback(async () => {
     if (!(await confirmIfDirty())) return;
@@ -258,6 +303,7 @@ export function useDocumentLifecycle(
   }, [bridge, saveFileAs]);
 
   return {
+    isReady,
     filePath,
     fileName: basenameOf(filePath),
     markdown,

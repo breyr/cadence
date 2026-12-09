@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  detectIsMac,
   findMatchingAction,
   formatShortcutForDisplay,
   type KeybindingsMap,
@@ -41,7 +42,10 @@ export function App({ bridge = tauriBridge }: AppProps) {
       ...bridge,
       confirmDiscard: (message: string) =>
         new Promise<boolean>((resolve) => {
-          setPendingConfirm({ message, resolve });
+          setPendingConfirm((replaced) => {
+            replaced?.resolve(false);
+            return { message, resolve };
+          });
         }),
     }),
     [bridge],
@@ -141,6 +145,33 @@ export function App({ bridge = tauriBridge }: AppProps) {
       }
     };
   }, []);
+
+  const { isReady, openFilePath } = lifecycle;
+
+  useEffect(() => {
+    if (!isReady) return;
+    let active = true;
+    let unlisten: (() => void) | null = null;
+    const openPending = () =>
+      runFileAction(async () => {
+        const path = await effectiveBridge.takePendingOpen();
+        if (path) await openFilePath(path);
+      }, 'Open file');
+
+    void effectiveBridge.onFileOpenRequested(openPending).then((stop) => {
+      if (!active) {
+        stop();
+        return;
+      }
+      unlisten = stop;
+      openPending();
+    });
+
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [effectiveBridge, isReady, openFilePath, runFileAction]);
 
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
@@ -259,6 +290,7 @@ export function App({ bridge = tauriBridge }: AppProps) {
 
   return (
     <div className="cadence-shell">
+      {detectIsMac() && <div className="cadence-titlebar" data-tauri-drag-region />}
       <div className="cadence-workspace">
         <TocSidebar
           isOpen={lifecycle.tocOpen}

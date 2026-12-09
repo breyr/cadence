@@ -17,6 +17,11 @@ export interface FakeBridgeController {
   emitConfigChanged: (result: ConfigLoadResult) => void;
   emitUserCssChanged: (css: string) => void;
   emitOmarchyThemeChanged: (theme: OmarchyTheme | null) => void;
+  /** Resolves to whether the window would be allowed to close. */
+  requestClose: () => Promise<boolean>;
+  /** A file the OS asked to open that the app has not taken yet. */
+  pendingOpen: string | null;
+  emitFileOpenRequested: (path: string) => void;
 }
 
 export function createFakeBridge(overrides?: {
@@ -49,6 +54,10 @@ export function createFakeBridge(overrides?: {
   const configListeners = new Set<(result: ConfigLoadResult) => void>();
   const cssListeners = new Set<(css: string) => void>();
   const omarchyListeners = new Set<(theme: OmarchyTheme | null) => void>();
+
+  const closeHandlers = new Set<() => Promise<boolean>>();
+
+  const fileOpenListeners = new Set<() => void>();
 
   const controller: FakeBridgeController = {
     files,
@@ -104,7 +113,37 @@ export function createFakeBridge(overrides?: {
         listener(theme);
       }
     },
+    pendingOpen: null,
+    emitFileOpenRequested(path: string) {
+      controller.pendingOpen = path;
+      for (const listener of fileOpenListeners) {
+        listener();
+      }
+    },
+    async requestClose() {
+      for (const shouldClose of closeHandlers) {
+        if (!(await shouldClose())) return false;
+      }
+      return true;
+    },
     bridge: {
+      async onCloseRequested(shouldClose) {
+        closeHandlers.add(shouldClose);
+        return () => {
+          closeHandlers.delete(shouldClose);
+        };
+      },
+      async takePendingOpen() {
+        const path = controller.pendingOpen;
+        controller.pendingOpen = null;
+        return path;
+      },
+      async onFileOpenRequested(handler) {
+        fileOpenListeners.add(handler);
+        return () => {
+          fileOpenListeners.delete(handler);
+        };
+      },
       async getInitialFile() {
         return controller.initialFile;
       },

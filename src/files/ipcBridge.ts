@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { DEFAULT_APP_CONFIG, type ConfigLoadResult, type OmarchyTheme } from '../config/types';
 
@@ -17,6 +18,8 @@ export interface UiState {
 
 export interface CadenceBridge {
   getInitialFile: () => Promise<string | null>;
+  takePendingOpen: () => Promise<string | null>;
+  onFileOpenRequested: (handler: () => void) => Promise<() => void>;
   readFile: (path: string) => Promise<string>;
   writeFile: (path: string, content: string) => Promise<void>;
   loadConfig: () => Promise<ConfigLoadResult>;
@@ -30,6 +33,8 @@ export interface CadenceBridge {
   openMarkdownDialog: () => Promise<string | null>;
   saveMarkdownDialog: (defaultPath?: string | null) => Promise<string | null>;
   confirmDiscard: (message: string) => Promise<boolean>;
+  /** The window stays open when `shouldClose` resolves to `false`. */
+  onCloseRequested: (shouldClose: () => Promise<boolean>) => Promise<() => void>;
   onConfigChanged: (handler: (result: ConfigLoadResult) => void) => Promise<() => void>;
   onUserCssChanged: (handler: (css: string) => void) => Promise<() => void>;
   onOmarchyThemeChanged: (handler: (theme: OmarchyTheme | null) => void) => Promise<() => void>;
@@ -43,6 +48,14 @@ export const tauriBridge: CadenceBridge = {
   async getInitialFile() {
     if (!isTauriRuntime()) return null;
     return invoke<string | null>('get_initial_file');
+  },
+  async takePendingOpen() {
+    if (!isTauriRuntime()) return null;
+    return invoke<string | null>('take_pending_open');
+  },
+  async onFileOpenRequested(handler) {
+    if (!isTauriRuntime()) return () => {};
+    return listen('open-file-requested', () => handler());
   },
   async readFile(path) {
     if (!isTauriRuntime()) return '';
@@ -106,6 +119,12 @@ export const tauriBridge: CadenceBridge = {
   },
   async confirmDiscard() {
     return true;
+  },
+  async onCloseRequested(shouldClose) {
+    if (!isTauriRuntime()) return () => {};
+    return getCurrentWindow().onCloseRequested(async (event) => {
+      if (!(await shouldClose())) event.preventDefault();
+    });
   },
   async onConfigChanged(handler) {
     if (!isTauriRuntime()) return () => {};
