@@ -2,6 +2,7 @@ use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, PoisonError};
 
 static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
@@ -70,10 +71,42 @@ pub fn extract_initial_file_from_args(args: &[String]) -> Option<String> {
     None
 }
 
+/// A file the OS asked to open that the frontend has not taken yet.
+#[derive(Default)]
+pub struct PendingOpen(Mutex<Option<String>>);
+
+impl PendingOpen {
+    #[cfg(any(target_os = "macos", test))]
+    pub fn set(&self, path: String) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(path);
+    }
+
+    pub fn take(&self) -> Option<String> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).take()
+    }
+}
+
+/// The single-document window shows one file, so the last one requested wins.
+#[cfg(any(target_os = "macos", test))]
+pub fn opened_path(urls: &[tauri::Url]) -> Option<String> {
+    urls.iter()
+        .rev()
+        .find_map(|url| url.to_file_path().ok())
+        .and_then(|path| path.into_os_string().into_string().ok())
+}
+
+/// macOS delivers opened files as events; Linux and Windows pass them as arguments.
 #[tauri::command]
-pub fn get_initial_file() -> Option<String> {
-    let args: Vec<String> = std::env::args().collect();
-    extract_initial_file_from_args(&args)
+pub fn get_initial_file(pending: tauri::State<'_, PendingOpen>) -> Option<String> {
+    pending.take().or_else(|| {
+        let args: Vec<String> = std::env::args().collect();
+        extract_initial_file_from_args(&args)
+    })
+}
+
+#[tauri::command]
+pub fn take_pending_open(pending: tauri::State<'_, PendingOpen>) -> Option<String> {
+    pending.take()
 }
 
 #[tauri::command]
@@ -89,6 +122,37 @@ pub fn write_file(path: String, content: String) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn url(raw: &str) -> tauri::Url {
+        tauri::Url::parse(raw).expect("valid url")
+    }
+
+    #[test]
+    fn decodes_percent_encoded_file_urls_into_paths() {
+        let urls = [url("file:///notes/My%20Draft.md")];
+
+        assert_eq!(opened_path(&urls).as_deref(), Some("/notes/My Draft.md"));
+    }
+
+    #[test]
+    fn picks_the_last_file_url_and_skips_other_schemes() {
+        let urls = [
+            url("file:///notes/a.md"),
+            url("file:///notes/b.md"),
+            url("https://example.com/c.md"),
+        ];
+
+        assert_eq!(opened_path(&urls).as_deref(), Some("/notes/b.md"));
+    }
+
+    #[test]
+    fn hands_out_a_pending_open_only_once() {
+        let pending = PendingOpen::default();
+        pending.set("/notes/a.md".to_string());
+
+        assert_eq!(pending.take().as_deref(), Some("/notes/a.md"));
+        assert_eq!(pending.take(), None);
+    }
     use std::fs;
     use tempfile::TempDir;
 

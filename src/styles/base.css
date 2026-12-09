@@ -11,6 +11,7 @@ body,
   padding: 0;
   height: 100%;
   background: transparent;
+  overscroll-behavior: none;
   color: var(--cadence-fg);
   font-family: var(--cadence-font);
   -webkit-font-smoothing: antialiased;
@@ -24,6 +25,28 @@ body,
   overflow: hidden;
   background: color-mix(in srgb, var(--cadence-bg) calc(var(--cadence-opacity) * 100%), transparent);
   color: var(--cadence-fg);
+}
+
+.cadence-titlebar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+}
+
+.cadence-titlebar::after {
+  content: '';
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--cadence-icon);
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.cadence-titlebar:hover::after {
+  opacity: 1;
 }
 
 .cadence-workspace {
@@ -186,7 +209,8 @@ body,
 /* Centered Omawrite-style writing canvas with configurable 1-inch margins */
 .cadence-canvas {
   flex: 1;
-  overflow-y: auto;
+  overflow: hidden auto;
+  overscroll-behavior: none;
   padding: var(--cadence-page-margin) var(--cadence-page-margin) calc(var(--cadence-page-margin) + 32px);
   scrollbar-width: thin;
   scrollbar-color: var(--cadence-border) transparent;

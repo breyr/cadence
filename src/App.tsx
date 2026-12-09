@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  detectIsMac,
   findMatchingAction,
   formatShortcutForDisplay,
   type KeybindingsMap,
@@ -19,6 +20,7 @@ import { QuickOpenModal } from './files/QuickOpenModal';
 import { useDocumentLifecycle } from './files/useDocumentLifecycle';
 import { Footer, type ShortcutEntry, type StyleShortcutHints } from './footer/Footer';
 import { countWords } from './footer/wordCount';
+import { useSubscription } from './hooks/useSubscription';
 import {
   extractHeadingsFromDoc,
   findActiveHeadingId,
@@ -41,13 +43,16 @@ export function App({ bridge = tauriBridge }: AppProps) {
       ...bridge,
       confirmDiscard: (message: string) =>
         new Promise<boolean>((resolve) => {
-          setPendingConfirm({ message, resolve });
+          setPendingConfirm((replaced) => {
+            replaced?.resolve(false);
+            return { message, resolve };
+          });
         }),
     }),
     [bridge],
   );
 
-  const { config, statusMessage } = useLiveConfig(effectiveBridge);
+  const { isLoaded: isConfigLoaded, config, statusMessage } = useLiveConfig(effectiveBridge);
   const lifecycle = useDocumentLifecycle(effectiveBridge, config.editor);
 
   const editorRef = useRef<Editor | null>(null);
@@ -141,6 +146,29 @@ export function App({ bridge = tauriBridge }: AppProps) {
       }
     };
   }, []);
+
+  const { isReady, openFilePath } = lifecycle;
+  const canShowWindow = isConfigLoaded && (isReady || pendingConfirm !== null);
+
+  useEffect(() => {
+    if (!canShowWindow) return;
+    void effectiveBridge.showWindow().catch((error: unknown) => {
+      console.error('Unable to show the window:', error);
+    });
+  }, [canShowWindow, effectiveBridge]);
+
+  const listenForOpenedFiles = useCallback(async () => {
+    const openPending = () =>
+      runFileAction(async () => {
+        const path = await effectiveBridge.takePendingOpen();
+        if (path) await openFilePath(path);
+      }, 'Open file');
+    const stop = await effectiveBridge.onFileOpenRequested(openPending);
+    openPending();
+    return stop;
+  }, [effectiveBridge, openFilePath, runFileAction]);
+
+  useSubscription(isReady ? listenForOpenedFiles : null);
 
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
@@ -259,6 +287,7 @@ export function App({ bridge = tauriBridge }: AppProps) {
 
   return (
     <div className="cadence-shell">
+      {detectIsMac() && <div className="cadence-titlebar" data-tauri-drag-region />}
       <div className="cadence-workspace">
         <TocSidebar
           isOpen={lifecycle.tocOpen}
