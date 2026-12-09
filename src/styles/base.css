@@ -28,8 +28,25 @@ body,
 }
 
 .cadence-titlebar {
+  display: flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
   height: 28px;
+}
+
+.cadence-titlebar::after {
+  content: '';
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--cadence-icon);
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.cadence-titlebar:hover::after {
+  opacity: 1;
 }
 
 .cadence-workspace {
