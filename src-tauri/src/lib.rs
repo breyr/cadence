@@ -32,6 +32,7 @@ pub fn run() {
             let watcher = config::start_config_watcher(app.handle().clone(), paths, last_valid)
                 .map_err(std::io::Error::other)?;
             app.manage(watcher);
+            show_window_if_page_never_does(app.handle().clone());
             if let Some(omarchy_dir) = omarchy::resolve_omarchy_state_dir() {
                 if let Ok(omarchy_watcher) =
                     omarchy::start_omarchy_theme_watcher(app.handle().clone(), omarchy_dir)
@@ -63,6 +64,19 @@ pub fn run() {
                 open_requested_file(_app, &urls);
             }
         });
+}
+
+/// The page shows the window once it has drawn; a broken page must not leave the app invisible.
+fn show_window_if_page_never_does(app: tauri::AppHandle) {
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        let Some(window) = app.get_webview_window("main") else {
+            return;
+        };
+        if let Err(err) = window.show() {
+            eprintln!("failed to show the main window: {err}");
+        }
+    });
 }
 
 #[cfg(target_os = "macos")]

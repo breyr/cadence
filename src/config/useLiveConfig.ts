@@ -111,6 +111,8 @@ export function injectUserCss(css: string, doc: Document = document): void {
 }
 
 export interface LiveConfigState {
+  /** True once the saved config and theme are applied to the page. */
+  isLoaded: boolean;
   config: AppConfig;
   statusMessage: string | null;
 }
@@ -118,6 +120,7 @@ export interface LiveConfigState {
 export function useLiveConfig(bridge: CadenceBridge): LiveConfigState {
   const [config, setConfig] = useState<AppConfig>(DEFAULT_APP_CONFIG);
   const [omarchyTheme, setOmarchyTheme] = useState<OmarchyTheme | null>(null);
+  const [isLoaded, setIsLoaded] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -156,6 +159,7 @@ export function useLiveConfig(bridge: CadenceBridge): LiveConfigState {
       setOmarchyTheme(loadedOmarchy);
       applyConfigToDocument(loadedConfig.config, loadedOmarchy);
       injectUserCss(loadedCss);
+      setIsLoaded(true);
       if (loadedConfig.error) {
         flashStatus(`Config error: ${loadedConfig.error}`);
       }
@@ -191,5 +195,5 @@ export function useLiveConfig(bridge: CadenceBridge): LiveConfigState {
     };
   }, [bridge]);
 
-  return { config, statusMessage };
+  return { isLoaded, config, statusMessage };
 }

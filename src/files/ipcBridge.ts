@@ -33,6 +33,8 @@ export interface CadenceBridge {
   openMarkdownDialog: () => Promise<string | null>;
   saveMarkdownDialog: (defaultPath?: string | null) => Promise<string | null>;
   confirmDiscard: (message: string) => Promise<boolean>;
+  /** The window starts hidden so an unpainted page is never visible. */
+  showWindow: () => Promise<void>;
   /** The window stays open when `shouldClose` resolves to `false`. */
   onCloseRequested: (shouldClose: () => Promise<boolean>) => Promise<() => void>;
   onConfigChanged: (handler: (result: ConfigLoadResult) => void) => Promise<() => void>;
@@ -119,6 +121,10 @@ export const tauriBridge: CadenceBridge = {
   },
   async confirmDiscard() {
     return true;
+  },
+  async showWindow() {
+    if (!isTauriRuntime()) return;
+    await getCurrentWindow().show();
   },
   async onCloseRequested(shouldClose) {
     if (!isTauriRuntime()) return () => {};

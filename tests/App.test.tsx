@@ -362,3 +362,27 @@ describe('launching with a file after a crash', () => {
     expect(await screen.findByText('other.md')).toBeInTheDocument();
   });
 });
+
+describe('showing the window at launch', () => {
+  const files = { '/notes/a.md': 'Document body', '/notes/draft.md': 'Saved version' };
+
+  it('waits until the startup document is on screen', async () => {
+    const fake = createFakeBridge({ files, initialFile: '/notes/a.md' });
+
+    render(<App bridge={fake.bridge} />);
+
+    await waitFor(() => expect(fake.textWhenShown).toContain('Document body'));
+  });
+
+  it('shows the window when startup is waiting on the unsaved-draft prompt', async () => {
+    const fake = createFakeBridge({
+      files,
+      initialFile: '/notes/a.md',
+      recovery: { file_path: '/notes/draft.md', content: 'Draft words', updated_at: 1700000000 },
+    });
+
+    render(<App bridge={fake.bridge} />);
+
+    await waitFor(() => expect(fake.textWhenShown).toContain('Discard them?'));
+  });
+});

@@ -22,6 +22,8 @@ export interface FakeBridgeController {
   /** A file the OS asked to open that the app has not taken yet. */
   pendingOpen: string | null;
   emitFileOpenRequested: (path: string) => void;
+  /** What was on screen when the app first asked for its window to be shown. */
+  textWhenShown: string | null;
 }
 
 export function createFakeBridge(overrides?: {
@@ -114,6 +116,7 @@ export function createFakeBridge(overrides?: {
       }
     },
     pendingOpen: null,
+    textWhenShown: null,
     emitFileOpenRequested(path: string) {
       controller.pendingOpen = path;
       for (const listener of fileOpenListeners) {
@@ -132,6 +135,9 @@ export function createFakeBridge(overrides?: {
         return () => {
           closeHandlers.delete(shouldClose);
         };
+      },
+      async showWindow() {
+        controller.textWhenShown ??= document.body.textContent;
       },
       async takePendingOpen() {
         const path = controller.pendingOpen;

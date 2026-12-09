@@ -51,7 +51,7 @@ export function App({ bridge = tauriBridge }: AppProps) {
     [bridge],
   );
 
-  const { config, statusMessage } = useLiveConfig(effectiveBridge);
+  const { isLoaded: isConfigLoaded, config, statusMessage } = useLiveConfig(effectiveBridge);
   const lifecycle = useDocumentLifecycle(effectiveBridge, config.editor);
 
   const editorRef = useRef<Editor | null>(null);
@@ -147,6 +147,14 @@ export function App({ bridge = tauriBridge }: AppProps) {
   }, []);
 
   const { isReady, openFilePath } = lifecycle;
+  const canShowWindow = isConfigLoaded && (isReady || pendingConfirm !== null);
+
+  useEffect(() => {
+    if (!canShowWindow) return;
+    void effectiveBridge.showWindow().catch((error: unknown) => {
+      console.error('Unable to show the window:', error);
+    });
+  }, [canShowWindow, effectiveBridge]);
 
   useEffect(() => {
     if (!isReady) return;
