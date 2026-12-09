@@ -20,6 +20,7 @@ import { QuickOpenModal } from './files/QuickOpenModal';
 import { useDocumentLifecycle } from './files/useDocumentLifecycle';
 import { Footer, type ShortcutEntry, type StyleShortcutHints } from './footer/Footer';
 import { countWords } from './footer/wordCount';
+import { useSubscription } from './hooks/useSubscription';
 import {
   extractHeadingsFromDoc,
   findActiveHeadingId,
@@ -156,30 +157,18 @@ export function App({ bridge = tauriBridge }: AppProps) {
     });
   }, [canShowWindow, effectiveBridge]);
 
-  useEffect(() => {
-    if (!isReady) return;
-    let active = true;
-    let unlisten: (() => void) | null = null;
+  const listenForOpenedFiles = useCallback(async () => {
     const openPending = () =>
       runFileAction(async () => {
         const path = await effectiveBridge.takePendingOpen();
         if (path) await openFilePath(path);
       }, 'Open file');
+    const stop = await effectiveBridge.onFileOpenRequested(openPending);
+    openPending();
+    return stop;
+  }, [effectiveBridge, openFilePath, runFileAction]);
 
-    void effectiveBridge.onFileOpenRequested(openPending).then((stop) => {
-      if (!active) {
-        stop();
-        return;
-      }
-      unlisten = stop;
-      openPending();
-    });
-
-    return () => {
-      active = false;
-      unlisten?.();
-    };
-  }, [effectiveBridge, isReady, openFilePath, runFileAction]);
+  useSubscription(isReady ? listenForOpenedFiles : null);
 
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {

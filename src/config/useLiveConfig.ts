@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { CadenceBridge } from '../files/ipcBridge';
+import { useSubscription } from '../hooks/useSubscription';
 import {
   DEFAULT_APP_CONFIG,
   type AppConfig,
@@ -8,6 +9,7 @@ import {
 } from './types';
 
 const USER_THEME_STYLE_ID = 'cadence-user-theme';
+const STATUS_DURATION_MS = 4000;
 
 const OMARCHY_COLOR_VARS = [
   '--cadence-bg',
@@ -121,7 +123,18 @@ export function useLiveConfig(bridge: CadenceBridge): LiveConfigState {
   const [config, setConfig] = useState<AppConfig>(DEFAULT_APP_CONFIG);
   const [omarchyTheme, setOmarchyTheme] = useState<OmarchyTheme | null>(null);
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  // An object, so that showing the same message again restarts its timeout.
+  const [status, setStatus] = useState<{ text: string } | null>(null);
+
+  const flashStatus = useCallback((text: string | null) => {
+    setStatus(text ? { text } : null);
+  }, []);
+
+  useEffect(() => {
+    if (!status) return;
+    const timer = setTimeout(() => setStatus(null), STATUS_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [status]);
 
   useEffect(() => {
     applyConfigToDocument(config, omarchyTheme);
@@ -129,24 +142,6 @@ export function useLiveConfig(bridge: CadenceBridge): LiveConfigState {
 
   useEffect(() => {
     let active = true;
-    let unlistenConfig: (() => void) | null = null;
-    let unlistenCss: (() => void) | null = null;
-    let unlistenOmarchy: (() => void) | null = null;
-    let statusTimer: ReturnType<typeof setTimeout> | null = null;
-
-    const flashStatus = (msg: string | null) => {
-      if (statusTimer) {
-        clearTimeout(statusTimer);
-        statusTimer = null;
-      }
-      setStatusMessage(msg);
-      if (msg) {
-        statusTimer = setTimeout(() => {
-          if (active) setStatusMessage(null);
-        }, 4000);
-      }
-    };
-
     void (async () => {
       const [loadedConfig, loadedCss, loadedOmarchy] = await Promise.all([
         bridge.loadConfig(),
@@ -163,37 +158,37 @@ export function useLiveConfig(bridge: CadenceBridge): LiveConfigState {
       if (loadedConfig.error) {
         flashStatus(`Config error: ${loadedConfig.error}`);
       }
-
-      unlistenConfig = await bridge.onConfigChanged((result) => {
-        if (!active) return;
-        setConfig(result.config);
-        if (result.error) {
-          flashStatus(`Config error: ${result.error}`);
-        } else {
-          flashStatus('Config reloaded');
-        }
-      });
-
-      unlistenCss = await bridge.onUserCssChanged((css) => {
-        if (!active) return;
-        injectUserCss(css);
-        flashStatus('Theme CSS reloaded');
-      });
-
-      unlistenOmarchy = await bridge.onOmarchyThemeChanged((theme) => {
-        if (!active) return;
-        setOmarchyTheme(theme);
-      });
     })();
-
     return () => {
       active = false;
-      if (statusTimer) clearTimeout(statusTimer);
-      unlistenConfig?.();
-      unlistenCss?.();
-      unlistenOmarchy?.();
     };
-  }, [bridge]);
+  }, [bridge, flashStatus]);
 
-  return { isLoaded, config, statusMessage };
+  const listenForConfig = useCallback(
+    () =>
+      bridge.onConfigChanged((result) => {
+        setConfig(result.config);
+        flashStatus(result.error ? `Config error: ${result.error}` : 'Config reloaded');
+      }),
+    [bridge, flashStatus],
+  );
+  const listenForUserCss = useCallback(
+    () =>
+      bridge.onUserCssChanged((css) => {
+        injectUserCss(css);
+        flashStatus('Theme CSS reloaded');
+      }),
+    [bridge, flashStatus],
+  );
+  const listenForOmarchyTheme = useCallback(
+    () => bridge.onOmarchyThemeChanged(setOmarchyTheme),
+    [bridge],
+  );
+
+  // Subscribing after the first load keeps a stale load from overwriting a newer change.
+  useSubscription(isLoaded ? listenForConfig : null);
+  useSubscription(isLoaded ? listenForUserCss : null);
+  useSubscription(isLoaded ? listenForOmarchyTheme : null);
+
+  return { isLoaded, config, statusMessage: status?.text ?? null };
 }

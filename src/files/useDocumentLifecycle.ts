@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EditorConfig } from '../config/types';
+import { useSubscription } from '../hooks/useSubscription';
 import type { CadenceBridge, RecoverySnapshot, UiState } from './ipcBridge';
 
 function basenameOf(filePath: string | null): string | null {
@@ -243,21 +244,9 @@ export function useDocumentLifecycle(
     return true;
   }, [bridge, confirmIfDirty]);
 
-  useEffect(() => {
-    let active = true;
-    let unlisten: (() => void) | null = null;
-    void bridge.onCloseRequested(confirmClose).then((stop) => {
-      if (active) {
-        unlisten = stop;
-      } else {
-        stop();
-      }
-    });
-    return () => {
-      active = false;
-      unlisten?.();
-    };
-  }, [bridge, confirmClose]);
+  useSubscription(
+    useCallback(() => bridge.onCloseRequested(confirmClose), [bridge, confirmClose]),
+  );
 
   const newFile = useCallback(async () => {
     if (!(await confirmIfDirty())) return;
